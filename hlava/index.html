@@ -1153,11 +1153,12 @@ const GROUPS = [
     { k: "smooth", l: "Vyhlazení zjemněné sítě (jen úrovně 4 a 5)", min: 0, max: 1, step: 0.01, d: 2 },
     { k: "edge", l: "Viditelnost hran", min: 0, max: 0.5, step: 0.01, d: 2 } ],
     hint: "Úrovně 1 a 2 nepoužívají zjemněnou čelist, její slidery se u nich neprojeví." },
-  { t: "Výraz (jen na zkoušku)", tab: "hlava", items: [
+  { t: "Výraz", tab: "hlava", hint: "Výraz se posílá s návrhem.", items: [
     { k: "blink", l: "Mrknutí", min: 0, max: 1, step: 0.01, d: 2, view: true }, { k: "mouth", l: "Otevření pusy", min: 0, max: 1, step: 0.01, d: 2, view: true }, { k: "smile", l: "Úsměv", min: -1, max: 1, step: 0.01, d: 2, view: true },
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Výraz (mrknutí, pusa, úsměv, obočí, pohled) se teď posílá s návrhem. Dřív byl jen na zkoušku a v návrhu chyběl."],
   ["11. 12. 2026", "Tělo: místo hladkých bot má postava pohorky s podrážkou, gumovou špičkou a tkaničkami."],
   ["11. 12. 2026", "Tělo: boty mají kratší patu, už nevyčnívá daleko za nohu."],
   ["11. 12. 2026", "Hlava: plošky nad vnějším koutkem oka a na boku obličeje jsou rozdělené méně pravidelně (z profilu už nejsou vidět rovné čáry) a lícní kosti jsou méně výrazné. Nový slider Dělení plošek na boku obličeje v sekci Polygony."],
@@ -1328,6 +1329,7 @@ function importText(text) {
   if ([0, 1, 2, 3].includes(o.bok)) N.bok = o.bok;
   N.telo = typTela(null);                                   // typ těla: jen známé klíče, chybí-li, výchozí
   if (o.telo && typeof o.telo === "object" && !Array.isArray(o.telo)) { let ok = 0; for (const k in TELO) { const v = num("telo." + k, o.telo[k]); if (v !== null) { N.telo[k] = v; ok++; } } if (ok) hit += 3; }
+  if (Array.isArray(o.vyraz) && o.vyraz.length === 5) ["blink", "mouth", "smile", "browUp", "look"].forEach((k, i) => { const v = num(k, o.vyraz[i]); if (v !== null) N[k] = v; });
   if (hit < 3) return false;
   P = N; return true;
 }
@@ -1351,6 +1353,7 @@ function exportObj() {
   const o = { hair: P.hairMode ? [Math.round(P.hair[0]), Math.round(P.hair[1]), r(P.hair[2]), Math.round(P.hair[3]), r(P.hair[4]), r(P.hair[5]), r(P.hair[6]), r(P.hair[7])] : 0, hair_shape: P.hairShape.map(v => r(v)), eyes: P.eyes, eye_k: r(P.eyeK),
     brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), orbit: P.orbit.map(v => r(v)), detail: P.detail, bok: P.bok, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
   o.telo = {}; for (const k in TELO) o.telo[k] = r(P.telo[k]);
+  o.vyraz = [r(P.blink), r(P.mouth), r(P.smile), r(P.browUp), r(P.look)];      // výraz: mrknutí, pusa, úsměv, obočí, pohled
   return o;
 }
 const exportText = () => "{\n " + Object.entries(exportObj()).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n ") + "\n}";
