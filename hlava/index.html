@@ -66,9 +66,6 @@ input[type=range] { touch-action: pan-y; }
 .actions { display: flex; gap: 8px; align-items: center; padding-top: 8px; flex-wrap: wrap; }
 .btn.primary { border-color: var(--accent); color: var(--accent); }
 #copied { color: var(--muted); font-size: 12px; }
-.row.over output { color: var(--warn); }
-.row.over label::after { content: " · mimo rozumné meze"; color: var(--warn); }
-.over-list { margin: 4px 0 8px; padding-left: 18px; color: var(--warn); font-size: 12.5px; display: grid; gap: 2px; }
 .field { display: grid; gap: 3px; margin: 6px 0; }
 .field label { color: var(--muted); font-size: 12.5px; }
 .field input { background: #0b0d10; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 16px var(--font); min-width: 0; }
@@ -861,11 +858,12 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Návrh už nemá žádné meze: poslat jde jakékoli nastavení sliderů."],
   ["11. 12. 2026", "Na telefonu jsou sekce sbalené a otevřená je vždy jen jedna, takže se tolik neroluje. Tři malé pohledy pod hlavou jsou pryč, pevné pohledy zůstaly v sekci Pohled."],
   ["11. 12. 2026", "Obočí má slidery tvaru: kde začíná ocas, jak je tlustý, oblouk, sklon a délka (sekce Oči a obočí)."],
   ["11. 12. 2026", "Obočí má nový tvar: u nosu zaoblené a plné, od poloviny se rychle ztenčuje do ocasu a sedí na čele, místo aby se zapouštělo do hlavy."],
   ["11. 12. 2026", "Návrh jde poslat autorovi jedním klikem přímo ze stránky (sekce Tvůj návrh dole)."],
-  ["11. 12. 2026", "Návrh má rozumné meze: přehnané hodnoty stránka označí a takový návrh nepustí dál (jedním tlačítkem je srovná). Návrh od někoho jiného jde vložit a načíst do sliderů."],
+  ["11. 12. 2026", "Návrh od někoho jiného jde vložit a načíst do sliderů."],
   ["11. 12. 2026", "Skutečné světlo: nová sekce Světlo (směr, výška, síla stínů). Nos, obočí, vlasy i brada vrhají stín, náhodné rozdíly v odstínu plošek jsou pryč."],
   ["11. 12. 2026", "Opravená díra pod obočím: pár plošek pod nadočnicovým obloukem bylo obrácených naruby, takže jimi prosvítal tmavý vnitřek vlasů (vypadalo to jako obočí namalované na obličeji)."],
   ["11. 12. 2026", "Obočí jako 3D prvek je teď opravdu vlastní těleso: zkosený hranol, který z čela vystupuje a nekopíruje plošky obličeje."],
@@ -876,34 +874,10 @@ const NEWS = [
   ["11. 12. 2026", "Čelist má kolem rohu víc plošek a zkosenou hranu, nos plochý hřbet se špičkou. Vlasy jsou ze samostatných pramenů."],
   ["11. 12. 2026", "Oči, obočí a pusa drží na ploškách obličeje a otáčejí se s hlavou."],
 ];
-/* Rozumné meze pro NÁVRH (užší než rozsah sliderů): hodnoty mimo ně nejdou odeslat. Stejná čísla má avatar.py (NAVRH_MEZE). */
-const LIMITS = { "chad": [1.5, 3.6],
-  "cheek.0": [-0.06, 0.09], "cheek.1": [-0.06, 0.09], "cheek.2": [-0.05, 0.07], "cheek.3": [-0.09, 0.09], "cheek.4": [-0.07, 0.08],
-  "jaw.0": [-0.08, 0.10], "jaw.1": [-0.20, 0.06], "jaw.2": [-0.14, 0.08], "jaw.3": [0.08, 0.55], "jaw.4": [0, 1], "jaw.5": [0, 0.20], "jaw.6": [0, 0.12], "under": [-0.7, 0.7],
-  "nose.0": [0, 0.09], "nose.1": [0, 0.12], "nose.2": [1.70, 1.90], "nose.3": [-0.54, -0.36], "nose.4": [-0.66, -0.53], "nose.5": [0.20, 0.31], "nose.6": [0, 0.07],
-  "hair.0": [9, 33], "hair.1": [2, 5], "hair.2": [0.03, 0.14], "hair.3": [3, 10], "hair.4": [0.7, 1.35], "hair.5": [0.7, 1.35], "hair.6": [0, 1.6], "hair.7": [0, 1.0],
-  "hairShape.0": [-0.15, 0.22], "hairShape.1": [0.88, 1.15], "hairShape.2": [-0.10, 0.20],
-  "eyeK": [0.85, 1.2], "brow.0": [0.30, 0.40], "brow.1": [0.7, 1.4], "browH": [0.03, 0.15],
-  "browShape.0": [0.15, 0.6], "browShape.1": [0.5, 1.8], "browShape.2": [0.3, 1.8], "browShape.3": [-0.04, 0.05], "browShape.4": [0.85, 1.1] };
 /* Kam se návrh posílá na pozadí: Google formulář { url: "https://docs.google.com/forms/d/e/…/formResponse", navrh: "entry.1", jmeno: "entry.2", pozn: "entry.3" };
    null = jen kopírování. Odpovědi padají do tabulky formuláře; přehnané hodnoty se tam filtrují znovu (avatar.py, navrh_problemy). */
 const FORM = { url: "https://docs.google.com/forms/d/e/1FAIpQLScr-savjplqt7ZYyo30QoDJf9i0lClIFRVrH6iZIX6PriAF3Q/formResponse", navrh: "entry.782571816", jmeno: "entry.1565508596", pozn: "entry.1162431528" };
 const get = k => { const [a, i] = k.split("."); return i === undefined ? P[a] : P[a][+i]; };
-function overLimit() {
-  const out = [];
-  for (const k in LIMITS) {
-    if (k.startsWith("hair.") && !P.hairMode) continue;
-    const v = +get(k), [lo, hi] = LIMITS[k];
-    if (v < lo - 1e-9 || v > hi + 1e-9) out.push({ k, v, lo, hi });
-  }
-  return out;
-}
-const set = (k, v) => { const [a, i] = k.split("."); if (i === undefined) P[a] = v; else P[a][+i] = v; };
-const panel = document.getElementById("panel"), big = document.getElementById("big"), cv = document.getElementById("cv"), hud = document.getElementById("hud");
-const sliders = {};
-const NARROW = window.matchMedia("(max-width: 760px)").matches;
-let model = null, dirty = { geo: true, view: true }, raf = 0;
-
 function buildUI() {
   for (const g of GROUPS) {
     const d = document.createElement("details"); if (g.open && !(NARROW && g.t === "Pohled")) d.open = true;
@@ -934,11 +908,11 @@ function buildUI() {
   const nw = document.createElement("details");
   nw.innerHTML = "<summary>Co je nového</summary><ul class='news'>" + NEWS.map(([d, t]) => "<li><time>" + d + "</time>" + t + "</li>").join("") + "</ul>";
   const ex = document.createElement("details"); ex.open = true;
-  ex.innerHTML = '<summary>Tvůj návrh</summary><p class="hint" id="sendhint"></p><ul class="over-list" id="over" hidden></ul><pre id="exp" tabindex="0" aria-label="Hodnoty parametrů"></pre>' +
+  ex.innerHTML = '<summary>Tvůj návrh</summary><p class="hint" id="sendhint"></p><pre id="exp" tabindex="0" aria-label="Hodnoty parametrů"></pre>' +
     '<div id="sendform" hidden><div class="field"><label for="who">Přezdívka (nepovinná)</label><input id="who" type="text" maxlength="40" autocomplete="off"></div>' +
     '<div class="field"><label for="note">Poznámka (nepovinná)</label><input id="note" type="text" maxlength="200" autocomplete="off"></div></div>' +
     '<div class="actions"><button type="button" class="btn primary" id="send" hidden>Odeslat návrh</button><button type="button" class="btn" id="copy">Zkopírovat návrh</button>' +
-    '<button type="button" class="btn" id="fit" hidden>Srovnat do rozumných mezí</button><button type="button" class="btn" id="reset">Výchozí hodnoty</button><span id="copied" role="status"></span></div>' +
+    '<button type="button" class="btn" id="reset">Výchozí hodnoty</button><span id="copied" role="status"></span></div>' +
     '<details class="inner"><summary>Načíst návrh, který ti někdo poslal</summary><label for="imp" class="hint">Vlož sem zkopírované hodnoty:</label><textarea id="imp" spellcheck="false" autocomplete="off"></textarea>' +
     '<div class="actions"><button type="button" class="btn" id="load">Načíst do sliderů</button><span id="loaded" role="status" class="hint"></span></div></details>';
   panel.appendChild(ex);
@@ -946,7 +920,7 @@ function buildUI() {
   accordion();
   let sending = false;
   document.getElementById("send").addEventListener("click", async () => {
-    if (!FORM || sending || overLimit().length) return;
+    if (!FORM || sending) return;
     const st = document.getElementById("copied"), body = JSON.stringify(exportObj());
     let last = null; try { last = JSON.parse(localStorage.getItem("hlava3d-sent") || "null"); } catch (e) {}
     if (last && last.body === body) { st.textContent = "Tenhle návrh už jsi poslal."; return; }
@@ -962,7 +936,6 @@ function buildUI() {
     } catch (e) { st.textContent = "Nepodařilo se odeslat. Zkus to znovu, nebo návrh zkopíruj."; }
     sending = false;
   });
-  document.getElementById("fit").addEventListener("click", () => { for (const o of overLimit()) set(o.k, clamp(o.v, o.lo, o.hi)); syncUI(); changed(true); });
   document.getElementById("load").addEventListener("click", () => {
     const ok = importText(document.getElementById("imp").value);
     document.getElementById("loaded").textContent = ok ? "Načteno." : "Tohle nevypadá jako návrh z téhle stránky.";
@@ -994,7 +967,7 @@ function pick(seg, val) {
 }
 const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
 function syncUI() {
-  for (const k in sliders) { const { inp, o, it } = sliders[k], v = +get(k), L = LIMITS[k]; inp.value = v; o.textContent = v.toFixed(it.d); inp.parentElement.classList.toggle("over", !!L && (v < L[0] - 1e-9 || v > L[1] + 1e-9) && !(k.startsWith("hair.") && !P.hairMode)); }
+  for (const k in sliders) { const { inp, o, it } = sliders[k], v = +get(k); inp.value = v; o.textContent = v.toFixed(it.d); }
   for (const s of document.querySelectorAll(".seg")) for (const b of s.children) {
     const g = s.dataset.seg, v = b._val;
     b.classList.toggle("on", g === "view" ? (P.yaw === v[0] && P.pitch === v[1]) : g === "jaw" ? same(P.jaw, JAWS[v]) : g === "nose" ? same(P.nose, NOSES[v]) : P[g] === v);
@@ -1019,15 +992,10 @@ function importText(text) {
   P = N; return true;
 }
 function updateSend() {
-  const over = overLimit(), ul = document.getElementById("over"), send = document.getElementById("send"), fmt = (k, v) => (+v).toFixed(sliders[k] ? sliders[k].it.d : 2);
-  ul.hidden = !over.length; ul.textContent = "";
-  for (const o of over) { const li = document.createElement("li"); li.textContent = (sliders[o.k] ? sliders[o.k].it.l : o.k) + ": " + fmt(o.k, o.v) + " (návrh bere " + fmt(o.k, o.lo) + " až " + fmt(o.k, o.hi) + ")"; ul.appendChild(li); }
-  document.getElementById("fit").hidden = !over.length;
-  document.getElementById("copy").disabled = over.length > 0;
-  send.hidden = !FORM; send.disabled = over.length > 0;
-  document.getElementById("sendform").hidden = !FORM || over.length > 0;
-  document.getElementById("sendhint").textContent = over.length ? "Tenhle návrh odeslat nejde, některé hodnoty jsou přehnané. Vrať je do mezí, nebo je nech srovnat:" :
-    FORM ? "Líbí se ti jiná varianta? Pošli ji autorovi jedním klikem. Posílají se jen hodnoty níž a to, co sám napíšeš." : "Líbí se ti jiná varianta? Zkopíruj návrh a pošli ho autorovi, dá se přenést do animací jedna k jedné.";
+  document.getElementById("send").hidden = !FORM;
+  document.getElementById("sendform").hidden = !FORM;
+  document.getElementById("sendhint").textContent = FORM ? "Líbí se ti jiná varianta? Pošli ji autorovi jedním klikem. Posílají se jen hodnoty níž a to, co sám napíšeš." :
+    "Líbí se ti jiná varianta? Zkopíruj návrh a pošli ho autorovi, dá se přenést do animací jedna k jedné.";
 }
 function exportObj() {
   const r = (v, n = 3) => +(+v).toFixed(n);
