@@ -617,7 +617,7 @@ function eyeParts(M, st, s) {
 
 /* ═════════ Tělo: přepis Postava z postava.py (bez batohu, klidová póza; stejná data, vzorce i pořadí výpočtů) ═════════ */
 const TELO = { ramena: 1, hrud: 1, svaly: 0, pas: 1, boky: 1, ruce: 1, nohy: 1, trup: 1, vyska: 1 };   // násobky základní postavy, jen svaly jsou míra −0,5 … 1
-const TYPY_TELA = { vojta: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95, nohy: 1.05, trup: 0.94, ruce: 0.96 }, zaklad: {}, atlet: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95 }, svalovec: { ramena: 1.24, hrud: 1.24, svaly: 0.85, pas: 1.02, boky: 1.04 },
+const TYPY_TELA = { vojta: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95, nohy: 1.12, trup: 0.94, ruce: 0.96 }, zaklad: {}, atlet: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95 }, svalovec: { ramena: 1.24, hrud: 1.24, svaly: 0.85, pas: 1.02, boky: 1.04 },
   dlouhan: { ramena: 0.97, hrud: 0.96, svaly: -0.25, nohy: 1.10, ruce: 1.07, trup: 0.97 }, podsadity: { ramena: 1.10, hrud: 1.16, svaly: 0.3, pas: 1.16, boky: 1.10, nohy: 0.92, ruce: 0.95 } };
 const BARVY = { kosile: "#A9C6EA", kosile_sv: "#C9DCF4", kosile_tm: "#84A5D2", kuze: SKIN, kuze_tm: SKIN_SH, kalhoty: "#55637A", bota: "#8A5A38", bota_lem: "#6B4429", podrazka: "#2B2724" };
 const TY0 = [-8.0, -6.9, -5.6, -4.4, -3.0, -2.38, -1.95, -1.70], TRX0 = [1.42, 1.33, 1.40, 1.46, 1.46, 1.56, 1.20, 0.62], TRZ0 = [0.84, 0.78, 0.84, 0.84, 0.80, 0.68, 0.62, 0.58];   // řezy trupu odspodu
@@ -744,9 +744,12 @@ function buildBody(T) {
     return sg * nz[2] > 0.33 * Math.max(vlen(nz), 1e-12);
   });
   S.forEach(([pts, col], i) => { for (const P3 of nalep(pts, front, 0.012 + 0.003 * i)) dil("nalepky", earclip(P3).map(t => [P3[t[0]], P3[t[1]], P3[t[2]]]), col, true); });
-  /* pánev */
-  const bb = m.t.boky, tv = [[0.3, 1.10, 0.64, 0.03], [-0.8, 1.22, 0.71, 0.02], [-1.9, 1.42, 0.88, -0.02], [-2.8, 1.02, 0.70, -0.02]];   // vršek pánve v ose trupu
-  dil("panev", plast(tv.map(([dy, rx, rz, cz]) => Array.from({ length: 10 }, (_, j) => { const a = j * (TAU / 10) + TAU / 20; return [rx * bb * k * Math.sin(a), PAS[1] + dy * k, cz + rz * (0.5 + 0.5 * bb) * k * Math.cos(a)]; })), true, true), b.kalhoty);
+  /* pánev: blok od boků po rozkrok, boky k vnějšku stehen, spodní řez jde za stehny (postava.py _panev_sortky) */
+  const bb = m.t.boky, rt = R.stehno[0][1] / k, hx = KYCEL[0] / k, zb = 0.5 + 0.5 * bb, sh = {};
+  for (const sg of [-1, 1]) { const H = [sg * KYCEL[0], KYCEL[1], 0], K = ik3(H, [sg * KYCEL[0], m.ZEM + m.KOTNIK, 0], m.L1, m.L2, [sg * 0.10, 0, 1])[0], d = nrm(sub(K, H)), q = 1.3 * k / Math.max(-d[1], 0.3); sh[sg] = [d[0] * q, 0, d[2] * q]; }
+  const prs = (dy, rx, rz, cz, posun) => Array.from({ length: 12 }, (_, j) => { const a = j * (TAU / 12), sa = Math.sin(a), w = Math.max(-1, Math.min(1, sa / 0.5)), p = [rx * k * sa, PAS[1] + dy * k, cz + rz * k * Math.cos(a)];
+    return posun ? [p[0] + (1 - w) / 2 * sh[-1][0] + (1 + w) / 2 * sh[1][0], p[1], p[2] + (1 - w) / 2 * sh[-1][2] + (1 + w) / 2 * sh[1][2]] : p; });
+  dil("panev", plast([prs(0.3, 1.10 * bb, 0.64 * zb, 0.03), prs(-0.7, 1.26 * bb, 0.76 * zb, 0.02), prs(-1.5, hx + rt, 1.06 * rt, -0.02), prs(-3.0, hx + 0.97 * rt, 1.02 * rt, -0.02, true)], true, true), b.kalhoty);
   /* nohy a paže v klidu: kotníky pod kyčlemi (lehce pokrčená kolena), paže volně visí, loket ohnutý o 10° */
   const lat = [1, 0, 0], bota = stavBotu(k), abd = m.ABD * Math.PI / 180, c10 = Math.cos(10 * Math.PI / 180), s10 = Math.sin(10 * Math.PI / 180);
   for (const sg of [-1, 1]) {
@@ -1118,6 +1121,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Tělo: pánev je teď blok od boků po rozkrok, který plynule navazuje na stehna (dřív malý kus mezi nohama), a výchozí postava má delší nohy."],
   ["11. 12. 2026", "Očnice: dva nové slidery v sekci Oči a obočí. Nadočnicový oblouk jde posunout dozadu a oči vytáhnout z důlku, takže převis nad očima může být menší."],
   ["11. 12. 2026", "Výchozí tělo je teď atletičtější: širší ramena a hruď, delší nohy, kratší trup a ruce (předvolba Vojta; dřívější postava je pod Původní)."],
   ["11. 12. 2026", "Výchozí hlava má užší a méně vystouplé lícní kosti a o něco výraznější rysy (Rysy 2,7; Lícní kosti: šířka −0,055, vystoupení −0,095)."],
