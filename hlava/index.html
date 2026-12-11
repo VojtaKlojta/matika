@@ -617,7 +617,7 @@ function eyeParts(M, st, s) {
 
 /* ═════════ Tělo: přepis Postava z postava.py (bez batohu, klidová póza; stejná data, vzorce i pořadí výpočtů) ═════════ */
 const TELO = { ramena: 1, hrud: 1, svaly: 0, pas: 1, boky: 1, ruce: 1, nohy: 1, trup: 1, vyska: 1 };   // násobky základní postavy, jen svaly jsou míra −0,5 … 1
-const TYPY_TELA = { vojta: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95, nohy: 1.16, trup: 0.94, ruce: 0.96 }, zaklad: {}, atlet: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95 }, svalovec: { ramena: 1.24, hrud: 1.24, svaly: 0.85, pas: 1.02, boky: 1.04 },
+const TYPY_TELA = { vojta: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95, nohy: 1.16, trup: 0.94, ruce: 0.96, vyska: 1.07 }, zaklad: {}, atlet: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95 }, svalovec: { ramena: 1.24, hrud: 1.24, svaly: 0.85, pas: 1.02, boky: 1.04 },
   dlouhan: { ramena: 0.97, hrud: 0.96, svaly: -0.25, nohy: 1.10, ruce: 1.07, trup: 0.97 }, podsadity: { ramena: 1.10, hrud: 1.16, svaly: 0.3, pas: 1.16, boky: 1.10, nohy: 0.92, ruce: 0.95 } };
 const BARVY = { kosile: "#A9C6EA", kosile_sv: "#C9DCF4", kosile_tm: "#84A5D2", kuze: SKIN, kuze_tm: SKIN_SH, kalhoty: "#55637A", bota: "#8A5A38", bota_lem: "#6B4429", podrazka: "#2B2724", pasek: "#3B2B20", prezka: "#C9D3DE" };
 const TY0 = [-8.0, -6.9, -5.6, -4.4, -3.0, -2.38, -1.95, -1.70], TRX0 = [1.42, 1.33, 1.40, 1.46, 1.46, 1.56, 1.20, 0.62], TRZ0 = [0.84, 0.78, 0.84, 0.84, 0.80, 0.68, 0.62, 0.58];   // řezy trupu odspodu
@@ -1127,6 +1127,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Tělo: výchozí postava má proti hlavě o něco větší tělo (6,5 hlavy) a delší nohy."],
   ["11. 12. 2026", "Tělo: košile je teď zastrčená v kalhotách a přibyl pásek s přezkou."],
   ["11. 12. 2026", "Tělo: pánev je teď blok od boků po rozkrok, který plynule navazuje na stehna (dřív malý kus mezi nohama), a výchozí postava má delší nohy."],
   ["11. 12. 2026", "Očnice: dva nové slidery v sekci Oči a obočí. Nadočnicový oblouk jde posunout dozadu a oči vytáhnout z důlku, takže převis nad očima může být menší."],
