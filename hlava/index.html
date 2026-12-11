@@ -1035,7 +1035,7 @@ function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
 }
 
 /* ═════════ Ovládání ═════════ */
-const DEF = { chad: 2.5, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [0, 0, 0, 0, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], brow: [0.335, 1], detail: 3, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
+const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.055, -0.095, 0, 0, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], brow: [0.335, 1], detail: 3, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
   yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO } };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
@@ -1112,6 +1112,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Výchozí hlava má užší a méně vystouplé lícní kosti a o něco výraznější rysy (Rysy 2,7; Lícní kosti: šířka −0,055, vystoupení −0,095)."],
   ["11. 12. 2026", "Nová záložka Tělo (přepínač Hlava | Tělo nahoře): celá postava vestoje a slidery typu těla. Ramena, hruď, svaly, pas, boky, délka rukou, nohou a trupu, výška těla proti hlavě a pět předvoleb. Typ těla se ukládá a posílá spolu s hlavou."],
   ["11. 12. 2026", "Při první návštěvě se ukáže krátký návod (kdykoli ho otevřeš tlačítkem Jak na to). K návrhu je potřeba přezdívka a z jednoho zařízení jdou poslat nejvýš tři návrhy."],
   ["11. 12. 2026", "Návrh už nemá žádné meze: poslat jde jakékoli nastavení sliderů."],
