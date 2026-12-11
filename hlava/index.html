@@ -39,13 +39,8 @@ main { flex: 1; min-height: 0; display: flex; }
 #stage { flex: 1.25; min-width: 0; display: flex; flex-direction: column; background: #000; }
 #big { flex: 1; min-height: 0; position: relative; touch-action: none; cursor: grab; }
 #big.drag { cursor: grabbing; }
-#big canvas, .mini canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#big canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #hud { position: absolute; left: 12px; bottom: 8px; font: 12px var(--mono); color: var(--muted); pointer-events: none; }
-#minis { flex: none; height: 26%; min-height: 110px; display: flex; border-top: 1px solid var(--line); }
-#minis.off { display: none; }
-.mini { flex: 1; position: relative; border-left: 1px solid var(--line); }
-.mini:first-child { border-left: 0; }
-.mini span { position: absolute; left: 8px; top: 5px; font-size: 11.5px; color: var(--muted); z-index: 1; }
 #panel { flex: 1; min-width: 300px; max-width: 460px; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 4px 16px 24px; }
 details { border-bottom: 1px solid var(--line); padding: 4px 0 8px; }
 summary { cursor: pointer; font-weight: 600; padding: 8px 0 4px; list-style: none; display: flex; justify-content: space-between; }
@@ -78,7 +73,6 @@ input[type=range] { touch-action: pan-y; }
 .field label { color: var(--muted); font-size: 12.5px; }
 .field input { background: #0b0d10; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 16px var(--font); min-width: 0; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
-#tabs { display: none; }
 #imp { width: 100%; min-height: 76px; margin: 6px 0 0; background: #0b0d10; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 12px/1.5 var(--mono); resize: vertical; }
 details.inner { border: 0; padding: 8px 0 0; }
 details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0; }
@@ -88,9 +82,7 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
   header h1 { font-size: 15px; }
   header p { display: none; }
   main { flex-direction: column; }
-  #stage { flex: none; height: 47%; min-height: 250px; }
-  #minis { height: 76px; min-height: 0; }
-  .mini span { font-size: 10.5px; left: 6px; top: 3px; }
+  #stage { flex: none; height: 44%; min-height: 250px; }
   #hud { font-size: 11px; left: 10px; bottom: 6px; }
   #panel { max-width: none; min-width: 0; border-left: 0; border-top: 1px solid var(--line); padding: 0 16px 28px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   summary { padding: 13px 0 9px; font-size: 15px; }
@@ -102,30 +94,6 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
   .seg button, .btn { font-size: 14px; padding: 9px 12px; min-height: 40px; }
   input[type=checkbox] { width: 20px; height: 20px; }
   pre#exp { font-size: 12.5px; }
-  /* zkušební rozložení (viz LAYS ve skriptu) */
-  body[data-lay=tabs] #tabs, body[data-lay=sheet] #tabs { display: flex; flex: none; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); scrollbar-width: none; overscroll-behavior: contain; }
-  #tabs::-webkit-scrollbar { display: none; }
-  #tabs button { flex: none; font: 500 14px var(--font); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 40px; }
-  #tabs button.on { color: var(--accent); border-color: var(--accent); }
-  #tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  body[data-lay=tabs] #stage { order: 1; height: 42%; }
-  body[data-lay=tabs] #tabs { order: 2; }
-  body[data-lay=tabs] #panel { order: 3; border-top: 0; }
-  body[data-lay=sheet] #stage { order: 1; flex: 1; height: auto; min-height: 0; }
-  body[data-lay=sheet] #panel { order: 2; flex: none; height: 43%; }
-  body[data-lay=sheet] #tabs { order: 3; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
-  body[data-lay=sheet].closed #panel { display: none; }
-  body[data-lay=tabs] #panel > details, body[data-lay=sheet] #panel > details { display: none; border-bottom: 0; padding-top: 6px; }
-  body[data-lay=tabs] #panel > details.cur, body[data-lay=sheet] #panel > details.cur { display: block; }
-  body[data-lay=tabs] #panel > details > summary, body[data-lay=sheet] #panel > details > summary { display: none; }
-  body[data-lay=compact] .row { grid-template-columns: 39% minmax(0, 1fr) 46px; padding: 1px 0; }
-  body[data-lay=compact] .row label { grid-column: 1; font-size: 12.5px; line-height: 1.2; }
-  body[data-lay=compact] .row label .more { display: none; }
-  body[data-lay=compact] .row.over label { color: var(--warn); }
-  body[data-lay=compact] .row.over label::after { content: ""; }
-  body[data-lay=compact] .row input[type=range] { height: 30px; }
-  body[data-lay=compact] summary { padding: 9px 0 5px; }
-  body[data-lay=compact] .sub { margin: 6px 0 0; }
 }
 </style>
 </head>
@@ -137,14 +105,8 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
 <main>
   <section id="stage" aria-label="Náhled hlavy">
     <div id="big"><canvas id="cv"></canvas><div id="hud"></div></div>
-    <div id="minis">
-      <div class="mini"><span>zepředu</span><canvas data-yaw="0" data-pitch="0"></canvas></div>
-      <div class="mini"><span>45°</span><canvas data-yaw="-45" data-pitch="0"></canvas></div>
-      <div class="mini"><span>z boku</span><canvas data-yaw="90" data-pitch="0"></canvas></div>
-    </div>
   </section>
   <section id="panel" aria-label="Nastavení"></section>
-  <nav id="tabs" aria-label="Sekce nastavení"></nav>
 </main>
 <script>
 "use strict";
@@ -838,7 +800,7 @@ function paint(cv, M, st, yaw, pitch, edge) {
 
 /* ═════════ Ovládání ═════════ */
 const DEF = { chad: 2.5, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [0, 0, 0, 0, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], brow: [0.335, 1], detail: 3, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
-  minis: 1, yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0 };
+  yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0 };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
 if (P.hair.length < 4) P.hair.push(hairSegs(Math.round(P.hair[0])));
@@ -847,8 +809,7 @@ for (const v of [1, 1, 1, 0.5].slice(P.hair.length - 4)) P.hair.push(v);
 const GROUPS = [
   { t: "Pohled", open: true, items: [
     { seg: "view", opts: [["Zepředu", [0, 0]], ["45° vlevo", [-45, 0]], ["45° vpravo", [45, 0]], ["Z boku", [90, 0]], ["Zespodu", [-30, -24]], ["Shora", [25, 22]], ["Zezadu", [140, 0]]] },
-    { k: "yaw", l: "Otočení", min: -180, max: 180, step: 1, d: 0, view: true }, { k: "pitch", l: "Sklon", min: -35, max: 35, step: 1, d: 0, view: true },
-    { toggle: "minis", l: "Tři malé pohledy pod hlavou" } ] },
+    { k: "yaw", l: "Otočení", min: -180, max: 180, step: 1, d: 0, view: true }, { k: "pitch", l: "Sklon", min: -35, max: 35, step: 1, d: 0, view: true } ] },
   { t: "Světlo", open: true, items: [
     { k: "light.0", l: "Směr světla (− zleva, + zprava)", min: -90, max: 90, step: 1, d: 0, view: true }, { k: "light.1", l: "Výška světla", min: -30, max: 80, step: 1, d: 0, view: true },
     { k: "shadow", l: "Síla vržených stínů", min: 0, max: 1, step: 0.01, d: 2, view: true } ],
@@ -900,6 +861,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Na telefonu jsou sekce sbalené a otevřená je vždy jen jedna, takže se tolik neroluje. Tři malé pohledy pod hlavou jsou pryč, pevné pohledy zůstaly v sekci Pohled."],
   ["11. 12. 2026", "Obočí má slidery tvaru: kde začíná ocas, jak je tlustý, oblouk, sklon a délka (sekce Oči a obočí)."],
   ["11. 12. 2026", "Obočí má nový tvar: u nosu zaoblené a plné, od poloviny se rychle ztenčuje do ocasu a sedí na čele, místo aby se zapouštělo do hlavy."],
   ["11. 12. 2026", "Návrh jde poslat autorovi jedním klikem přímo ze stránky (sekce Tvůj návrh dole)."],
@@ -938,7 +900,7 @@ function overLimit() {
 }
 const set = (k, v) => { const [a, i] = k.split("."); if (i === undefined) P[a] = v; else P[a][+i] = v; };
 const panel = document.getElementById("panel"), big = document.getElementById("big"), cv = document.getElementById("cv"), hud = document.getElementById("hud");
-const minis = [...document.querySelectorAll(".mini canvas")], sliders = {};
+const sliders = {};
 const NARROW = window.matchMedia("(max-width: 760px)").matches;
 let model = null, dirty = { geo: true, view: true }, raf = 0;
 
@@ -956,11 +918,11 @@ function buildUI() {
         const r = document.createElement("div"); r.className = "row"; const id = "t-" + it.toggle;
         r.innerHTML = '<label for="' + id + '" style="grid-column:1/3;display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="' + id + '"> ' + it.l + "</label>";
         const c = r.querySelector("input"); c.checked = !!P[it.toggle];
-        c.addEventListener("change", () => { P[it.toggle] = c.checked ? 1 : 0; changed(it.toggle !== "minis"); });
+        c.addEventListener("change", () => { P[it.toggle] = c.checked ? 1 : 0; changed(true); });
         d.appendChild(r);
       } else {
         const r = document.createElement("div"); r.className = "row"; const id = "s-" + it.k.replace(".", "-");
-        r.innerHTML = '<label for="' + id + '">' + it.l.replace(/ (\([^)]*\))$/, ' <span class="more">$1</span>') + '</label><input type="range" id="' + id + '" min="' + it.min + '" max="' + it.max + '" step="' + it.step + '"><output for="' + id + '"></output>';
+        r.innerHTML = '<label for="' + id + '">' + it.l + '</label><input type="range" id="' + id + '" min="' + it.min + '" max="' + it.max + '" step="' + it.step + '"><output for="' + id + '"></output>';
         const inp = r.querySelector("input"), o = r.querySelector("output");
         inp.addEventListener("input", () => { set(it.k, +inp.value); o.textContent = (+inp.value).toFixed(it.d); changed(!it.view); });
         sliders[it.k] = { inp, o, it }; d.appendChild(r);
@@ -981,7 +943,7 @@ function buildUI() {
     '<div class="actions"><button type="button" class="btn" id="load">Načíst do sliderů</button><span id="loaded" role="status" class="hint"></span></div></details>';
   panel.appendChild(ex);
   panel.appendChild(nw);                                   // novinky až úplně na konci
-  buildTabs();
+  accordion();
   let sending = false;
   document.getElementById("send").addEventListener("click", async () => {
     if (!FORM || sending || overLimit().length) return;
@@ -1013,45 +975,17 @@ function buildUI() {
   });
   document.getElementById("reset").addEventListener("click", () => { const v = { yaw: P.yaw, pitch: P.pitch }; P = Object.assign(JSON.parse(JSON.stringify(DEF)), v); syncUI(); changed(true); });
 }
-/* Zkušební rozložení pro mobil, volí se kotvou v adrese: #rozlozeni-1 záložky, -2 harmonika, -3 úsporné řádky, -4 lišta dole.
-   Bez kotvy zůstává původní dlouhý seznam. */
-const LAYS = { "rozlozeni-1": "tabs", "rozlozeni-2": "acc", "rozlozeni-3": "compact", "rozlozeni-4": "sheet" };
-const SHORT = { "Výraz (jen na zkoušku)": "Výraz", "Tvůj návrh": "Návrh", "Co je nového": "Novinky" };
-let curTab = 3;
-const groups = () => [...panel.querySelectorAll(":scope > details")];
-function buildTabs() {
-  const nav = document.getElementById("tabs");
-  groups().forEach((d, i) => {
-    const t = d.querySelector("summary").textContent, b = document.createElement("button");
-    b.type = "button"; b.textContent = SHORT[t] || t;
-    b.addEventListener("click", () => {
-      const sheet = document.body.dataset.lay === "sheet";
-      if (sheet && i === curTab && !document.body.classList.contains("closed")) document.body.classList.add("closed");
-      else { document.body.classList.remove("closed"); showTab(i); }
-      changed(false);
-    });
-    nav.appendChild(b);
+/* Na mobilu harmonika: sekce jsou sbalené a otevřená je vždy jen jedna, takže se seznam nadpisů vejde skoro na obrazovku. */
+function accordion() {
+  const groups = [...panel.querySelectorAll(":scope > details")], narrow = () => window.matchMedia("(max-width: 760px)").matches;
+  for (const d of groups) {
+    if (narrow()) d.open = false;
     d.addEventListener("toggle", () => {
-      if (document.body.dataset.lay !== "acc" || !d.open) return;
-      for (const o of groups()) if (o !== d) o.open = false;
+      if (!d.open || !narrow()) return;
+      for (const o of groups) if (o !== d) o.open = false;
       d.scrollIntoView({ block: "start" });
     });
-  });
-  window.addEventListener("hashchange", applyLayout);
-  applyLayout();
-}
-function showTab(i) {
-  curTab = i;
-  groups().forEach((d, k) => d.classList.toggle("cur", k === i));
-  [...document.getElementById("tabs").children].forEach((b, k) => { b.classList.toggle("on", k === i); if (k === i) b.scrollIntoView({ block: "nearest", inline: "center" }); });
-  panel.scrollTop = 0;
-}
-function applyLayout(name) {                                // name = vynucené rozložení (na zkoušku), jinak podle kotvy v adrese
-  const lay = typeof name === "string" ? name : NARROW ? (LAYS[location.hash.slice(1)] || "") : "";
-  document.body.dataset.lay = lay; document.body.classList.remove("closed");
-  if (lay === "tabs" || lay === "sheet") { for (const d of groups()) d.open = true; showTab(curTab); }
-  else if (lay === "acc") for (const d of groups()) d.open = false;
-  changed(false);
+  }
 }
 function pick(seg, val) {
   if (seg === "view") { P.yaw = val[0]; P.pitch = val[1]; syncUI(); changed(false); return; }
@@ -1065,8 +999,7 @@ function syncUI() {
     const g = s.dataset.seg, v = b._val;
     b.classList.toggle("on", g === "view" ? (P.yaw === v[0] && P.pitch === v[1]) : g === "jaw" ? same(P.jaw, JAWS[v]) : g === "nose" ? same(P.nose, NOSES[v]) : P[g] === v);
   }
-  for (const t of ["minis", "hairMode"]) { const c = document.getElementById("t-" + t); if (c) c.checked = !!P[t]; }
-  document.getElementById("minis").classList.toggle("off", !P.minis);
+  for (const t of ["hairMode"]) { const c = document.getElementById("t-" + t); if (c) c.checked = !!P[t]; }
 }
 function importText(text) {
   /* Návrh od někoho jiného → slidery. Cizí vstup: jen čísla, každé oříznuté na rozsah svého slideru. */
@@ -1114,7 +1047,6 @@ function frame() {
   if (geo || !model) { model = buildModel(P); }
   dirty = { geo: false, view: false };
   const n = paint(cv, model, st, P.yaw, P.pitch, P.edge);
-  if (P.minis) for (const m of minis) paint(m, model, st, +m.dataset.yaw, +m.dataset.pitch, P.edge);
   hud.textContent = n + " plošek · otočení " + Math.round(P.yaw) + "° · sklon " + Math.round(P.pitch) + "°";
   document.getElementById("exp").textContent = exportText();
   updateSend();
