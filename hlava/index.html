@@ -37,6 +37,12 @@ header h1 { font-size: 16px; font-weight: 600; margin: 0; }
 header p { margin: 0; color: var(--muted); font-size: 12.5px; }
 #help, #mine { align-self: center; text-decoration: none; padding: 4px 10px; min-height: 0; font-size: 13px; }
 #help { margin-left: auto; }
+/* přepínač Hlava | Tělo: na počítači v záhlaví, na mobilu vlastní řádek přes celou šířku (palcem) */
+#tabs { display: flex; gap: 6px; align-self: center; }
+#tabs button { font: 600 13px var(--font); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 16px; cursor: pointer; }
+#tabs button:hover { border-color: var(--muted); }
+#tabs button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
+body:not(.telo) #panel [data-tab=telo], body.telo #panel [data-tab=hlava] { display: none; }
 dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 20px 20px 16px; width: min(430px, calc(100vw - 32px)); font: 15px/1.45 var(--font); }
 dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 dialog h2 { margin: 0 0 8px; font-size: 19px; text-wrap: balance; }
@@ -65,7 +71,7 @@ details[open] summary::after { content: "−"; }
 .seg button, .btn { font: 500 12.5px var(--font); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; cursor: pointer; }
 .seg button:hover, .btn:hover { border-color: var(--muted); }
 .seg button.on { border-color: var(--accent); color: var(--accent); }
-.seg button:focus-visible, .btn:focus-visible, input:focus-visible, summary:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg button:focus-visible, .btn:focus-visible, #tabs button:focus-visible, input:focus-visible, summary:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hint { color: var(--muted); font-size: 12px; margin: 2px 0 6px; }
 .sub { font: 500 11.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin: 10px 0 2px; }
 pre#exp { margin: 0; background: #0b0d10; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
@@ -85,11 +91,14 @@ details.inner { border: 0; padding: 8px 0 0; }
 details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0; }
 @media (max-width: 760px) {
   body { font-size: 15px; }
-  header { padding: 8px 16px 6px; }
+  header { padding: 8px 16px 8px; flex-wrap: wrap; row-gap: 8px; }
   header h1 { font-size: 15px; }
   header p { display: none; }
+  #tabs { order: 9; flex: 1 0 100%; gap: 8px; }
+  #tabs button { flex: 1; min-height: 44px; font-size: 15px; }
   main { flex-direction: column; }
   #stage { flex: none; height: 44%; min-height: 250px; }
+  body.telo #stage { height: 56%; }
   #hud { font-size: 11px; left: 10px; bottom: 6px; }
   #panel { max-width: none; min-width: 0; border-left: 0; border-top: 1px solid var(--line); padding: 0 16px 28px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   summary { padding: 13px 0 9px; font-size: 15px; }
@@ -107,7 +116,11 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
 <body>
 <header>
   <h1>Ladění 3D hlavy</h1>
-  <p>Rozpracovaný 3D model do animovaných videí. Hlavu otočíš tažením, slidery mění tvar.</p>
+  <div id="tabs" role="group" aria-label="Co ladit">
+    <button type="button" data-tab="hlava" aria-pressed="true">Hlava</button>
+    <button type="button" data-tab="telo" aria-pressed="false">Tělo</button>
+  </div>
+  <p>Rozpracovaný 3D model do animovaných videí. Otáčí se tažením, slidery mění tvar.</p>
   <button type="button" class="btn" id="help">Jak na to</button>
   <a class="btn" id="mine" href="https://claude.ai/artifact/8MMwKcky2TLsmiYC17kxbc" target="_blank" rel="noopener" hidden>Návrhy</a>
 </header>
@@ -125,6 +138,7 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
     <li><b>Laď.</b> Pod hlavou (na počítači vpravo) jsou sekce jako Čelist, Nos nebo Vlasy. Jednu si otevři a hýbej slidery.</li>
     <li><b>Pošli.</b> Až se ti hlava bude líbit, otevři dole sekci Tvůj návrh, napiš přezdívku a dej Odeslat návrh.</li>
   </ol>
+  <p>Přepínačem Hlava | Tělo nahoře se dostaneš k celé postavě a k typu těla.</p>
   <p class="hint">Přezdívku chci jen proto, abych zhruba věděl, kdo co poslal. Kromě ní, nastavení sliderů a poznámky, když nějakou připíšeš, se neposílá nic. Poslat jde nejvýš tři návrhy, tak vyber ty nejlepší.</p>
   <form method="dialog"><button class="btn primary">Jdu na to</button></form>
 </dialog>
@@ -599,6 +613,198 @@ function eyeParts(M, st, s) {
   return parts;
 }
 
+/* ═════════ Tělo: přepis Postava z postava.py (bez batohu, klidová póza; stejná data, vzorce i pořadí výpočtů) ═════════ */
+const TELO = { ramena: 1, hrud: 1, svaly: 0, pas: 1, boky: 1, ruce: 1, nohy: 1, trup: 1, vyska: 1 };   // násobky nynější postavy, jen svaly jsou míra −0,5 … 1
+const TYPY_TELA = { zaklad: {}, atlet: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95 }, svalovec: { ramena: 1.24, hrud: 1.24, svaly: 0.85, pas: 1.02, boky: 1.04 },
+  dlouhan: { ramena: 0.97, hrud: 0.96, svaly: -0.25, nohy: 1.10, ruce: 1.07, trup: 0.97 }, podsadity: { ramena: 1.10, hrud: 1.16, svaly: 0.3, pas: 1.16, boky: 1.10, nohy: 0.92, ruce: 0.95 } };
+const BARVY = { kosile: "#A9C6EA", kosile_sv: "#C9DCF4", kosile_tm: "#84A5D2", kuze: SKIN, kuze_tm: SKIN_SH, kalhoty: "#55637A", bota: "#8A5A38", bota_lem: "#6B4429", podrazka: "#2B2724" };
+const TY0 = [-8.0, -6.9, -5.6, -4.4, -3.0, -2.38, -1.95, -1.70], TRX0 = [1.42, 1.33, 1.40, 1.46, 1.46, 1.56, 1.20, 0.62], TRZ0 = [0.84, 0.78, 0.84, 0.84, 0.80, 0.68, 0.62, 0.58];   // řezy trupu odspodu
+function typTela(t) {                                       // nic | jméno typu | slovník | JSON (i celý návrh s klíčem "telo") → úplný slovník TELO
+  if (t == null) return { ...TELO };
+  if (typeof t === "string") t = TYPY_TELA[t] || JSON.parse(t);
+  if (t.telo && typeof t.telo === "object") t = t.telo;
+  const o = { ...TELO };
+  for (const k in TELO) if (k in t && isFinite(+t[k])) o[k] = +t[k];
+  return o;
+}
+const nrm = a => { const l = Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); return l > 1e-12 ? [a[0] / l, a[1] / l, a[2] / l] : a; };
+function osy(a, ref = [1, 0, 0]) {                          // osa + dvě kolmice (u co nejblíž ref)
+  a = nrm(a);
+  let u = sub(ref, mul(a, dot(ref, a)));
+  if (vlen(u) < 1e-6) { u = cross(a, [0, 0, 1]); if (vlen(u) < 1e-6) u = cross(a, [0, 1, 0]); }
+  u = nrm(u);
+  return [a, u, cross(a, u)];
+}
+function kruh(c, u, v, ru, rv, n) {
+  const o = [];
+  for (let i = 0; i < n; i++) { const t = i * (TAU / n), a = Math.cos(t) * ru, b = Math.sin(t) * rv; o.push([c[0] + a * u[0] + b * v[0], c[1] + a * u[1] + b * v[1], c[2] + a * u[2] + b * v[2]]); }
+  return o;
+}
+function plast(rings, cap0, cap1) {                         // řezy → trojúhelníky; cap = true (střed řezu) | bod, kam se řez uzavře | nic (otevřený konec)
+  const T = [];
+  for (let q = 0; q < rings.length - 1; q++) {
+    const a = rings[q], b = rings[q + 1], n = a.length;
+    for (let i = 0; i < n; i++) T.push([a[i], a[(i + 1) % n], b[(i + 1) % n]]);
+    for (let i = 0; i < n; i++) T.push([a[i], b[(i + 1) % n], b[i]]);
+  }
+  for (const [cap, r] of [[cap0, rings[0]], [cap1, rings[rings.length - 1]]]) {
+    if (cap == null || cap === false) continue;
+    let c = cap;
+    if (cap === true) { c = [0, 0, 0]; for (const p of r) for (let k = 0; k < 3; k++) c[k] += p[k]; c = c.map(v => v / r.length); }
+    for (let i = 0; i < r.length; i++) T.push([c, r[i], r[(i + 1) % r.length]]);
+  }
+  return T;
+}
+function valec(P0, P1, r0, r1, n = 8, ref, tip0, tip1) {   // komolý válec; tip = vyklenutí čela v násobcích poloměru (nic = otevřený konec)
+  const [a, u, v] = osy(sub(P1, P0), ref);
+  return plast([kruh(P0, u, v, r0, r0, n), kruh(P1, u, v, r1, r1, n)], tip0 == null ? null : sub(P0, mul(mul(a, r0), tip0)), tip1 == null ? null : add(P1, mul(mul(a, r1), tip1)));
+}
+function trubka(P0, P1, prof, n = 8, ref, tip0, tip1) {     // válec s proměnným poloměrem: prof = [[podíl délky, poloměr], …]
+  const [a, u, v] = osy(sub(P1, P0), ref), r0 = prof[0][1], r1 = prof[prof.length - 1][1];
+  return plast(prof.map(([f, r]) => kruh(lerp3(P0, P1, f), u, v, r, r, n)), tip0 == null ? null : sub(P0, mul(mul(a, r0), tip0)), tip1 == null ? null : add(P1, mul(mul(a, r1), tip1)));
+}
+function koule(c, r, n = 8, m = 4) {                        // low-poly koule (kloub)
+  const rings = [];
+  for (let i = 1; i < m; i++) { const p = i * (Math.PI / m) - Math.PI / 2; rings.push(kruh([c[0], c[1] + r * Math.sin(p), c[2]], [1, 0, 0], [0, 0, 1], r * Math.cos(p), r * Math.cos(p), n)); }
+  return plast(rings, [c[0], c[1] - r, c[2]], [c[0], c[1] + r, c[2]]);
+}
+function ik3(S, W, l1, l2, pol) {                           // dvoukloubová končetina: kloub S, cíl W, koleno vybočí směrem pol → [střední kloub, dosažitelný konec]
+  const d = sub(W, S), L0 = vlen(d), u = d.map(x => x / Math.max(L0, 1e-9)), L = clamp(L0, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+  const a = (l1 * l1 - l2 * l2 + L * L) / (2 * L), h = Math.sqrt(Math.max(l1 * l1 - a * a, 0));
+  let p = sub(pol, mul(u, dot(pol, u)));
+  if (vlen(p) < 1e-6) p = cross(u, [1, 0, 0]);
+  return [add(add(S, mul(u, a)), mul(nrm(p), h)), add(S, mul(u, L))];
+}
+function miryTela(t) {                                      // míry těla z typu těla: řezy trupu, klouby, délky a poloměry končetin (klidová soustava hlavy)
+  const k = t.vyska, r = t.ramena, h = t.hrud, m = t.svaly, w = t.pas, b = t.boky, ky = t.trup * k, Y0 = -1.70, TZ = 0.03, Y = y => Y0 + (y - Y0) * ky;
+  const fx = [1 + 0.5 * (w - 1) + 0.5 * (b - 1), w, 1 + 0.6 * (w - 1) + 0.3 * (h - 1), (1 + 0.6 * (h - 1)) * (1 + 0.10 * m), (1 + 0.35 * (h - 1) + 0.5 * (r - 1)) * (1 + 0.06 * m), r, 1 + 0.6 * (r - 1) + 0.20 * m, 1];
+  const fz = [1 + 0.5 * (w - 1) + 0.3 * (b - 1), w, 1 + 0.5 * (w - 1) + 0.5 * (h - 1), h * (1 + 0.06 * m), (1 + 0.8 * (h - 1)) * (1 + 0.05 * m), 1 + 0.4 * (h - 1) + 0.10 * m, 1 + 0.25 * m, 1];
+  const kk = [k, k, k, k, k, k, Math.sqrt(k), 1];                                     // límec se neškáluje (krk patří k hlavě)
+  const TY = TY0.map(Y), TRX = TRX0.map((v, i) => v * fx[i] * kk[i]), TRZ = TRZ0.map((v, i) => v * fz[i] * kk[i]);
+  const TC = [0, 0, 0.10 * (h - 1), 0.30 * (h - 1) + 0.04 * m, 0.22 * (h - 1) + 0.03 * m, 0, 0, 0].map(v => TZ + v * k);   // hrudník dopředu
+  const RAMENO = [1.103 * TRX[5], Y(-2.72), -0.12], PAS = [0, Y(-7.3), 0], KYCEL = [0.74 * b * k, PAS[1] - 1.7 * k, 0];
+  const L1 = 4.05 * t.nohy * k, L2 = 3.75 * t.nohy * k, KOTNIK = 0.9 * k, A1 = 3.4 * t.ruce * k, A2 = 2.9 * t.ruce * k;
+  const ZEM = KYCEL[1] - 0.99 * (L1 + L2) - KOTNIK, ABD = 6.0 + 7.0 * Math.max(m, 0) + 12.0 * Math.max(h - 1, 0), mm = q => k * (1 + q * m);
+  const R = { stehno: [[0, 0.80 * mm(0.25) * (0.5 + 0.5 * b)], [0.45, 0.71 * mm(0.38)], [1, 0.60 * mm(0.12)]], berec: [[0, 0.58 * mm(0.12)], [0.30, 0.538 * mm(0.40)], [1, 0.46 * k]],
+    paze: [[0, 0.40 * mm(0.45)], [0.50, 0.37 * mm(0.70)], [1, 0.34 * mm(0.30)]], rukav: [0.34 * mm(0.30), 0.31 * mm(0.40)], predlokti: [0.26 * mm(0.35), 0.21 * mm(0.12)], delt: 0.34 * mm(0.40) };
+  return { t, k, Y, TZ, TY, TRX, TRZ, TC, RAMENO, PAS, KYCEL, L1, L2, KOTNIK, A1, A2, ZEM, VYSKA: 1.97 - ZEM, ABD, R };
+}
+function nalep(pts0, front, off) {                          // mnohoúhelník čelního pohledu položený na přední plošky sítě → 3D kousky
+  const pts = area2(pts0) < 0 ? pts0.slice().reverse() : pts0, out = [];
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  for (const t of front) {
+    if (!(Math.min(t[0][0], t[1][0], t[2][0]) < x1 && Math.max(t[0][0], t[1][0], t[2][0]) > x0 && Math.min(t[0][1], t[1][1], t[2][1]) < y1 && Math.max(t[0][1], t[1][1], t[2][1]) > y0)) continue;
+    const piece = clipConvex(pts, t);
+    if (!piece || Math.abs(area2(piece)) < 1e-7) continue;
+    const nn = cross(sub(t[1], t[0]), sub(t[2], t[0]));
+    out.push(piece.map(p => [p[0], p[1], t[0][2] - (nn[0] * (p[0] - t[0][0]) + nn[1] * (p[1] - t[0][1])) / nn[2] + off]));
+  }
+  return out;
+}
+function stavBotu(k) {                                      // spodek pohorky v soustavě kotníku (y nahoru, z ke špičce) → [podrážka, svršek]
+  const half = [[0, -0.95], [0.34, -0.88], [0.50, -0.45], [0.56, 0.55], [0.60, 1.30], [0.50, 1.85], [0.24, 2.12]];
+  const O = [...half, [0, 2.20], ...half.slice(1).reverse().map(([x, z]) => [-x, z])], kb = 0.9;      // obrys podrážky dokola (pata → špička → pata)
+  const lvl = (y, sx = 1, sz = 1, cz = 0.6) => O.map(p => [p[0] * sx, y, cz + (p[1] - cz) * sz]), t = O.map(p => clamp((p[1] - 0.3) / 1.9, 0, 1));
+  const r2 = lvl(-kb + 0.32, 0.94, 0.97);
+  const r3 = O.map((p, i) => [p[0] * 0.90, -0.08 - 0.30 * t[i], p[1] > 0.9 ? 0.9 + (p[1] - 0.9) * 0.74 : p[1] * 0.97]);
+  const r4 = O.map((p, i) => [p[0] * (0.86 - 0.30 * t[i]), 0.24 - 0.16 * t[i], p[1] > 0.5 ? 0.5 + (p[1] - 0.5) * 0.16 : p[1] * 0.93]);
+  const r5 = O.map(p => { const a = Math.atan2(p[0], p[1] + 0.1); return [0.44 * Math.sin(a), 0.34, -0.12 + 0.52 * Math.cos(a)]; });
+  const sc = T => T.map(q => q.map(p => [p[0] * (1.14 * k), p[1] * (1.0 * k), p[2] * (1.12 * k)]));
+  return [sc(plast([lvl(-kb, 0.94, 0.96), lvl(-kb + 0.32)], true, null)), sc(plast([r2, r3, r4, r5], null, true))];
+}
+function stavRuku(s, k) {                                   // uvolněná ruka v soustavě zápěstí (prsty −y, dlaň −x, palec +z); s = −1 pravá (zrcadlově)
+  const rect = (y, x0, x1, z0, z1) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+  const T = [...plast([rect(-0.02, -0.14, 0.14, -0.27, 0.30), rect(-1.12, -0.15, 0.15, -0.42, 0.44)], true, true),
+    ...plast([rect(-1.10, -0.14, 0.14, -0.42, 0.44), rect(-1.62, -0.26, 0.0, -0.40, 0.40), rect(-2.0, -0.46, -0.24, -0.36, 0.34)], true, true),
+    ...valec([-0.05, -0.30, 0.36], [-0.18, -1.04, 0.70], 0.15, 0.11, 4, undefined, 0.3, 0.6)];
+  return T.map(q => q.map(p => [p[0] * (0.85 * s * k), p[1] * (0.85 * k), p[2] * (0.85 * k)]));      // ruka úměrná tělu
+}
+function buildBody(T) {
+  /* → { m: míry, F: [{ q: trojúhelník, col, flat: nestínovaná nálepka?, dil, m: váhy hran }], r: největší vzdálenost od svislé osy otáčení }.
+     Souřadnice = klidová soustava hlavy (stejná jako model hlavy); odpovídá Postava(batoh=False, telo=T).plosky(klid(), hlava=False). */
+  const m = miryTela(typTela(T)), { k, R, PAS, KYCEL, TZ, Y } = m, b = BARVY, F = [];
+  const dil = (name, tris, col, flat = false) => { for (const q of tris) F.push({ q, col, flat, dil: name, m: null }); };
+  /* hrudník: 12úhelníkové řezy, kulatá ramena, nálepky na předních ploškách (výstřih, límec, léga, knoflíky) */
+  const n = 12, rings = m.TY.map((y, i) => Array.from({ length: n }, (_, j) => { const a = j * (TAU / n); return [m.TRX[i] * Math.sin(a), y, m.TC[i] + m.TRZ[i] * Math.cos(a)]; }));
+  const trup = plast(rings, true, [0, -1.62, TZ]);
+  dil("trup", trup, b.kosile);
+  for (const s of [-1, 1]) dil("trup", koule(add([m.RAMENO[0] * s, m.RAMENO[1], m.RAMENO[2]], [-s * 0.10 * k, 0.04 * k, 0]), 1.30 * R.delt, 8, 4), b.kosile);
+  const S = [[[[-0.50, -1.70], [0.50, -1.70], [0.0, -2.42]], b.kuze_tm]];
+  for (const s of [-1, 1]) {
+    S.push([[[s * 0.53, -1.66], [s * 0.03, -2.40], [s * 0.40, -2.92], [s * 0.82, -2.14]], b.kosile_sv]);
+    S.push([bandPts([[s * 0.03, -2.40], [s * 0.40, -2.92], [s * 0.82, -2.14]], 0.03), b.kosile_tm]);
+  }
+  S.push([bandPts(linspace(-2.48, Y(-7.85), 12).map(y => [0.05, y]), 0.035), b.kosile_tm]);
+  for (const y of [-3.05, -4.0, -4.95, -5.9, -6.85, -7.6]) S.push([ell(0.05, Y(y), 0.05, 0.05, 10), b.kosile_sv]);
+  const front = trup.filter(t => {
+    const nz = cross(sub(t[1], t[0]), sub(t[2], t[0])), sg = Math.sign((t[0][0] + t[1][0] + t[2][0]) / 3 * nz[0] + ((t[0][2] + t[1][2] + t[2][2]) / 3 - TZ) * nz[2]);
+    return sg * nz[2] > 0.33 * Math.max(vlen(nz), 1e-12);
+  });
+  S.forEach(([pts, col], i) => { for (const P3 of nalep(pts, front, 0.012 + 0.003 * i)) dil("nalepky", earclip(P3).map(t => [P3[t[0]], P3[t[1]], P3[t[2]]]), col, true); });
+  /* pánev */
+  const bb = m.t.boky, tv = [[0.3, 1.14, 0.68], [-0.8, 1.24, 0.74], [-1.9, 1.42, 0.88], [-2.8, 1.02, 0.70]];
+  dil("panev", plast(tv.map(([dy, rx, rz]) => Array.from({ length: 10 }, (_, j) => { const a = j * (TAU / 10) + TAU / 20; return [rx * bb * k * Math.sin(a), PAS[1] + dy * k, -0.02 + rz * (0.5 + 0.5 * bb) * k * Math.cos(a)]; })), true, true), b.kalhoty);
+  /* nohy a paže v klidu: kotníky pod kyčlemi (lehce pokrčená kolena), paže volně visí, loket ohnutý o 10° */
+  const lat = [1, 0, 0], bota = stavBotu(k), abd = m.ABD * Math.PI / 180, c10 = Math.cos(10 * Math.PI / 180), s10 = Math.sin(10 * Math.PI / 180);
+  for (const sg of [-1, 1]) {
+    const H = [sg * KYCEL[0], KYCEL[1], 0], [K, Aa] = ik3(H, [sg * KYCEL[0], m.ZEM + m.KOTNIK, 0], m.L1, m.L2, [sg * 0.10, 0, 1]), d = nrm(sub(K, Aa));   // d = osa holeně
+    const po = f => add(Aa, mul(mul(d, f), k)), posun = tris => tris.map(q => q.map(p => add(p, Aa)));
+    dil("nohy", trubka(H, K, R.stehno, 8, lat, 0.5, 0.5), b.kalhoty);
+    dil("nohy", trubka(K, po(0.55), R.berec, 8, lat, 0.5), b.kalhoty);
+    dil("nohy", valec(po(-0.12), po(0.80), 0.60 * k, 0.61 * k, 8, lat), b.bota);                    // límec boty jde s holení
+    dil("nohy", valec(po(0.76), po(1.10), 0.66 * k, 0.66 * k, 8, lat, 0, 0), b.bota_lem);
+    dil("nohy", koule(Aa, 0.62 * k), b.bota);                                                       // kotník: kryje spoj límce a spodku boty
+    dil("nohy", posun(bota[0]), b.podrazka);
+    dil("nohy", posun(bota[1]), b.bota);
+    const Sh = [m.RAMENO[0] * sg, m.RAMENO[1], m.RAMENO[2]], a1 = sg * abd, a2 = sg * abd * 0.5;
+    const d1 = [Math.sin(a1), -Math.cos(a1), 0], d2 = [Math.sin(a2) * c10, -Math.cos(a2) * c10, s10];   // směr paže a předloktí (Rz · Rx · dolů)
+    const E = add(Sh, mul(d1, m.A1)), W = add(E, mul(d2, m.A2)), dd = nrm(sub(W, E)), cuff = lerp3(E, W, 0.42);
+    const pn0 = [-sg, 0, 0], pn = nrm(sub(pn0, mul(d2, dot(pn0, d2)))), ex = mul(pn, -sg), ey = mul(d2, -1), ez = cross(ex, ey);   // osy ruky: dlaň k tělu, prsty po předloktí
+    dil("paze", trubka(Sh, E, R.paze, 8, lat, 0.3, 0.5), b.kosile);
+    dil("paze", valec(E, cuff, R.rukav[0], R.rukav[1], 8, lat, 0.5, 0), b.kosile);
+    dil("paze", valec(sub(cuff, mul(dd, 0.02)), add(cuff, mul(dd, 0.14)), R.rukav[1] + 0.04 * k, R.rukav[1] + 0.04 * k, 8, lat, 0, 0), b.kosile_sv);   // manžeta
+    dil("paze", valec(cuff, W, R.predlokti[0], R.predlokti[1], 6, lat, null, 0.3), b.kuze);
+    dil("paze", stavRuku(sg, k).map(q => q.map(p => [p[0] * ex[0] + p[1] * ey[0] + p[2] * ez[0] + W[0], p[0] * ex[1] + p[1] * ey[1] + p[2] * ez[1] + W[1], p[0] * ex[2] + p[1] * ey[2] + p[2] * ez[2] + W[2]])), b.kuze);
+  }
+  /* hrany: kreslí se jen skutečné zlomy tvaru (úhlopříčky rovných čtyřúhelníků ne), síla podle úhlu zlomu; hrana bez souseda = okraj dílu */
+  const edges = new Map(), key = p => Math.round(p[0] * 2000) + "," + Math.round(p[1] * 2000) + "," + Math.round(p[2] * 2000), nors = [];
+  let r = 0;
+  F.forEach((f, i) => {
+    for (const p of f.q) r = Math.max(r, Math.hypot(p[0] - PIV[0], p[2] - PIV[2]));
+    if (f.flat) return;
+    nors[i] = nrm(cross(sub(f.q[1], f.q[0]), sub(f.q[2], f.q[0]))); f.m = [1, 1, 1];
+    for (let e = 0; e < 3; e++) { const a = key(f.q[e]), c = key(f.q[(e + 1) % 3]), kk = a < c ? a + "|" + c : c + "|" + a; let l = edges.get(kk); if (!l) edges.set(kk, l = []); l.push([i, e]); }
+  });
+  for (const l of edges.values()) for (let j = 0; j + 1 < l.length; j++) {
+    const zlom = Math.acos(clamp(Math.abs(dot(nors[l[j][0]], nors[l[j + 1][0]])), 0, 1)) * 180 / Math.PI, w = clamp((zlom - 14) / 10, 0, 1);
+    F[l[j][0]].m[l[j][1]] = w; F[l[j + 1][0]].m[l[j + 1][1]] = w;
+  }
+  return { m, F, r };
+}
+function bodyView(B) {
+  /* Pohled na celou postavu: kamera dál (slabší perspektiva), osa pohledu zhruba v pase, zem kousek nad spodním okrajem plátna.
+     Rozsah plátna je pevný (aby bylo vidět, jak postava roste), jen u hodně vysoké postavy se oddálí, aby se vešla. */
+  const d = 70, h = Math.max(23, 2.3 - B.m.ZEM + 2.5), cy = B.m.ZEM + h / 2 - 1.7;
+  return { d, sh: [0, -cy, 0], v: vnorm([0, cy - 0.1, d]), zs: Math.min(0.2, 1 / (B.r + 1.5)), h, w: 2.1 * B.r + 1.2, oy: 0, telo: B };
+}
+function bodyFaces(B, yaw, pitch, K, out) {
+  /* Plošky těla natočené stejnou maticí kolem stejného bodu jako hlava. Vinutí trojúhelníků není jednotné: normála se
+     otočí ke kameře a kreslí se obě strany (stejně jako Svet.render v postava.py). */
+  const R = rotM(yaw, pitch), LIGHT = lightDir(P.light), sh = P.shadow, S = K.sh, D = K.d;
+  const rot = p => { const x = p[0] - PIV[0], y = p[1] - PIV[1], z = p[2] - PIV[2]; return [R[0][0] * x + R[0][1] * y + R[0][2] * z + PIV[0] + S[0], R[1][0] * x + R[1][1] * y + R[1][2] * z + PIV[1] + S[1], R[2][0] * x + R[2][1] * y + R[2][2] * z + PIV[2] + S[2]]; };
+  for (const f of B.F) {
+    const q0 = rot(f.q[0]), q1 = rot(f.q[1]), q2 = rot(f.q[2]);
+    let n = cross(sub(q1, q0), sub(q2, q0)); const ln = vlen(n);
+    if (ln <= 1e-12) continue;
+    n = mul(n, 1 / ln);
+    if (n[0] * -q0[0] + n[1] * -q0[1] + n[2] * (D - q0[2]) < 0) n = mul(n, -1);
+    const cs = f.flat ? flatC(f.col, sh) : shade(f.col, dot(n, LIGHT), sh);
+    out.push({ p: [q0, q1, q2], c: cs[0], s: cs[1], e: !f.flat, m: f.m });
+  }
+  return out;
+}
+
 /* ═════════ Kreslení: seznam plošek ve 3D → hloubková paměť (WebGL), bez řazení podle úhlu ═════════ */
 const colCache = new Map();
 function shade(col, I, sh) {                                 // barva plošky podle úhlu ke světlu: [na světle, ve vrženém stínu]
@@ -616,11 +822,15 @@ function rotM(yawDeg, pitchDeg) {
   const a = yawDeg * Math.PI / 180, b = pitchDeg * Math.PI / 180, cy = Math.cos(a), sy = Math.sin(a), cx = Math.cos(b), sx = Math.sin(b);
   return [[cy, sy * sx, sy * cx], [0, cx, -sx], [-sy, cy * sx, cy * cx]];                   // Ry(yaw) · Rx(pitch)
 }
-const proj = p => { const s = CAM / (CAM - p[2]); return [p[0] * s, p[1] * s]; };
-function faces3d(M, st, yaw, pitch) {
+/* Pohled K: kamera v bodě (0, 0, d) kouká proti ose z, scéna se před průmětem posune o sh (svislý posun osy pohledu),
+   v = směr od hlavy ke kameře pro zahazování odvrácených plošek (nic = osa z), zs = měřítko hloubky, h × w = rozsah plátna
+   v jednotkách modelu, oy = svislý posun obrazu, telo = model těla (kreslí se s hlavou). Výchozí hodnoty = pohled na hlavu. */
+const POHLED = { d: CAM, sh: [0, 0, 0], v: null, zs: 0.2, h: 4.3, w: 4.1, oy: 0.12, telo: null };
+const mkProj = d => p => { const s = d / (d - p[2]); return [p[0] * s, p[1] * s]; };
+function faces3d(M, st, yaw, pitch, K = POHLED) {
   /* → [{p: body v soustavě kamery (po natočení), c: barva, e: kreslit hrany?}]; viditelnost řeší až hloubková paměť */
-  const R = rotM(yaw, pitch), out = [], LIGHT = lightDir(P.light), sh = P.shadow;
-  const rot = p => { const x = p[0] - PIV[0], y = p[1] - PIV[1], z = p[2] - PIV[2]; return [R[0][0] * x + R[0][1] * y + R[0][2] * z + PIV[0], R[1][0] * x + R[1][1] * y + R[1][2] * z + PIV[1], R[2][0] * x + R[2][1] * y + R[2][2] * z + PIV[2]]; };
+  const R = rotM(yaw, pitch), out = [], LIGHT = lightDir(P.light), sh = P.shadow, CAM = K.d, proj = mkProj(CAM), SH = K.sh;
+  const rot = p => { const x = p[0] - PIV[0], y = p[1] - PIV[1], z = p[2] - PIV[2]; return [R[0][0] * x + R[0][1] * y + R[0][2] * z + PIV[0] + SH[0], R[1][0] * x + R[1][1] * y + R[1][2] * z + PIV[1] + SH[1], R[2][0] * x + R[2][1] * y + R[2][2] * z + PIV[2] + SH[2]]; };
   const emit = (V, F, col, cull) => {
     const Vr = V.map(rot);
     for (let i = 0; i < F.length; i++) {
@@ -628,7 +838,7 @@ function faces3d(M, st, yaw, pitch) {
       let n = cross(sub(q2, q0), sub(q3, q1)); const ln = vlen(n);
       if (ln <= 1e-10) continue;
       n = mul(n, 1 / ln);
-      let I = dot(n, LIGHT); const frontFace = n[2] > 0.01;
+      let I = dot(n, LIGHT); const frontFace = (K.v ? dot(n, K.v) : n[2]) > 0.01;
       if (cull) { if (!frontFace) continue; } else if (!frontFace) I = -I * 0.6 - 0.15;
       I += JIT * Math.sin(i * 12.9898 + 1.7);
       const cs = shade(Array.isArray(col) ? col[i] : col, I, sh);
@@ -713,13 +923,13 @@ function glInit() {
       attrs.forEach((n, i) => gl.bindAttribLocation(pr, i, n));
       gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-      const u = {}; for (const n of ["t", "o", "lu", "lv", "lw", "lb", "ld", "sm", "bias", "tx", "cam"]) u[n] = gl.getUniformLocation(pr, n);
+      const u = {}; for (const n of ["t", "o", "zs", "lu", "lv", "lw", "lb", "ld", "sm", "bias", "tx", "cam"]) u[n] = gl.getUniformLocation(pr, n);
       return { pr, u };
     };
     /* obraz: hloubková paměť + dotaz do stínové mapy (3×3 vzorky → měkčí okraj stínu) */
-    const main = mk("attribute vec3 a;attribute vec3 c;attribute vec3 s;attribute vec3 w;attribute float f;uniform vec4 t;uniform float o;" + LS +
+    const main = mk("attribute vec3 a;attribute vec3 c;attribute vec3 s;attribute vec3 w;attribute float f;uniform vec4 t;uniform float o;uniform float zs;" + LS +
       "varying vec3 vc;varying vec3 vs;varying vec3 vl;varying float vf;" +
-      "void main(){gl_Position=vec4(a.x*t.x+t.z,a.y*t.y+t.w,-(a.z+o)*0.2,1.0);vc=c;vs=s;vf=f;vl=vec3((dot(w,lu)-lb.x)*lb.z,(dot(w,lv)-lb.y)*lb.w,(ld.x-dot(w,lw))*ld.y);}",
+      "void main(){gl_Position=vec4(a.x*t.x+t.z,a.y*t.y+t.w,-(a.z+o)*zs,1.0);vc=c;vs=s;vf=f;vl=vec3((dot(w,lu)-lb.x)*lb.z,(dot(w,lv)-lb.y)*lb.w,(ld.x-dot(w,lw))*ld.y);}",
       HP + "varying vec3 vc;varying vec3 vs;varying vec3 vl;varying float vf;uniform sampler2D sm;uniform float bias;uniform float tx;" +
       "float un(vec4 q){return dot(q,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}" +
       "void main(){float S=0.0;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)S+=step(un(texture2D(sm,vl.xy+vec2(float(i),float(j))*tx))+bias,vl.z);" +
@@ -748,13 +958,14 @@ function glInit() {
   } catch (e) { return (GL = false); }
 }
 const newell = p => { let x = 0, y = 0, z = 0; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length]; x += a[1] * b[2] - a[2] * b[1]; y += a[2] * b[0] - a[0] * b[2]; z += a[0] * b[1] - a[1] * b[0]; } return [x, y, z]; };
-function paint(cv, M, st, yaw, pitch, edge) {
+function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return 0;
   const W = Math.round(w * dpr), H = Math.round(h * dpr);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const g = cv.getContext("2d"), sc = Math.min(H / 4.3, W / 4.1), ox = W / 2, oy = H / 2 + 0.12 * sc;
-  const list = faces3d(M, st, yaw, pitch), G = glInit();
+  const g = cv.getContext("2d"), sc = Math.min(H / K.h, W / K.w), ox = W / 2, oy = H / 2 + K.oy * sc, CAM = K.d, proj = mkProj(CAM);
+  const list = faces3d(M, st, yaw, pitch, K), G = glInit();
+  if (K.telo) bodyFaces(K.telo, yaw, pitch, K, list);
   if (G) {
     const { c, gl } = G, L = lightDir(P.light);
     if (c.width < W || c.height < H) { c.width = Math.max(c.width, W); c.height = Math.max(c.height, H); }
@@ -777,7 +988,11 @@ function paint(cv, M, st, yaw, pitch, edge) {
     const put = (X, o, f, q, m) => { X[o] = f.s2[q][0]; X[o + 1] = f.s2[q][1]; X[o + 2] = f.p[q][2]; X[o + 3] = f.c[0] * m; X[o + 4] = f.c[1] * m; X[o + 5] = f.c[2] * m; X[o + 6] = f.s[0] * m; X[o + 7] = f.s[1] * m; X[o + 8] = f.s[2] * m; X[o + 9] = f.w[q][0]; X[o + 10] = f.w[q][1]; X[o + 11] = f.w[q][2]; X[o + 12] = f.f; };
     for (const f of T) {
       for (const t of f.t) for (const q of t) { if (f.e) { put(A, i, f, q, 1); i += 13; } else { put(A, i2, f, q, 1); i2 += 13; } }
-      if (edge > 0 && f.e) for (let k = 0; k < f.p.length; k++) for (const q of [k, (k + 1) % f.p.length]) { put(B, j, f, q, ed); j += 13; }
+      if (edge > 0 && f.e) for (let k = 0; k < f.p.length; k++) {
+        if (f.m && f.m[k] <= 0.02) continue;                 // tělo: jen skutečné zlomy (f.m = váhy hran)
+        const m = f.m ? 1 - (1 - ed) * f.m[k] : ed;
+        for (const q of [k, (k + 1) % f.p.length]) { put(B, j, f, q, m); j += 13; }
+      }
     }
     const pu = 0.03 * (bb[1] - bb[0]), pv = 0.03 * (bb[3] - bb[2]);
     const lb = [bb[0] - pu, bb[2] - pv, 1 / (bb[1] - bb[0] + 2 * pu), 1 / (bb[3] - bb[2] + 2 * pv)], ld = [bb[5] + 0.1, 1 / (bb[5] - bb[4] + 0.2)];
@@ -797,8 +1012,9 @@ function paint(cv, M, st, yaw, pitch, edge) {
     gl.clearColor(0, 0, 0, 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1i(U.sm, 0); gl.uniform1f(U.bias, 0.02 * ld[1]); gl.uniform1f(U.tx, 1.5 / 1024);
     gl.uniform4f(U.t, 2 * sc / W, 2 * sc / H, 2 * ox / W - 1, 1 - 2 * oy / H);
+    gl.uniform1f(U.zs, K.zs);
     gl.uniform1f(U.o, 0); gl.drawArrays(gl.TRIANGLES, 0, (nc + nr) * 3);
-    if (B.length) { gl.uniform1f(U.o, 0.01); gl.bufferData(gl.ARRAY_BUFFER, B, gl.DYNAMIC_DRAW); gl.drawArrays(gl.LINES, 0, B.length / 13); }
+    if (B.length) { gl.uniform1f(U.o, 0.01); gl.bufferData(gl.ARRAY_BUFFER, B, gl.DYNAMIC_DRAW); gl.drawArrays(gl.LINES, 0, j / 13); }
     g.drawImage(c, 0, c.height - H, W, H, 0, 0, W, H);
     return list.length;
   }
@@ -820,27 +1036,42 @@ function paint(cv, M, st, yaw, pitch, edge) {
 
 /* ═════════ Ovládání ═════════ */
 const DEF = { chad: 2.5, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [0, 0, 0, 0, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], brow: [0.335, 1], detail: 3, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
-  yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0 };
+  yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO } };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
 if (P.hair.length < 4) P.hair.push(hairSegs(Math.round(P.hair[0])));
 if (P.browH === 0.05 || P.browH === 0.09) P.browH = 0.07;
 for (const v of [1, 1, 1, 0.5].slice(P.hair.length - 4)) P.hair.push(v);
+try { P.telo = typTela(P.telo); } catch (e) { P.telo = { ...TELO }; }
+/* Záložka Tělo: celá postava a typ těla (klíče jako TELO v postava.py). Sekce s tab: "telo" / "hlava" jsou vidět jen ve své
+   záložce, sekce bez značky v obou. */
+const GROUPS_TELO = [
+  { t: "Typ těla", tab: "telo", open: true, items: [
+    { seg: "telo", opts: [["Nynější", "zaklad"], ["Atlet", "atlet"], ["Svalovec", "svalovec"], ["Dlouhán", "dlouhan"], ["Podsaditý", "podsadity"]] },
+    { sub: "Trup" },
+    { k: "telo.ramena", l: "Šířka ramen", min: 0.85, max: 1.35, step: 0.01, d: 2 }, { k: "telo.hrud", l: "Hruď", min: 0.85, max: 1.35, step: 0.01, d: 2 },
+    { k: "telo.svaly", l: "Svaly (−0,5 hubený, 0 nynější, 1 hodně svalů)", min: -0.5, max: 1, step: 0.01, d: 2 },
+    { k: "telo.pas", l: "Pas", min: 0.85, max: 1.30, step: 0.01, d: 2 }, { k: "telo.boky", l: "Boky", min: 0.85, max: 1.25, step: 0.01, d: 2 },
+    { sub: "Délky" },
+    { k: "telo.ruce", l: "Délka rukou", min: 0.85, max: 1.20, step: 0.01, d: 2 }, { k: "telo.nohy", l: "Délka nohou", min: 0.85, max: 1.20, step: 0.01, d: 2 },
+    { k: "telo.trup", l: "Délka trupu", min: 0.90, max: 1.15, step: 0.01, d: 2 }, { k: "telo.vyska", l: "Výška těla proti hlavě", min: 0.90, max: 1.15, step: 0.01, d: 2 } ],
+    hint: "Hodnoty jsou násobky nynější postavy (1 = beze změny), jen svaly jsou míra. Hlava zůstává, jak je nastavená v záložce Hlava." },
+];
 const GROUPS = [
   { t: "Pohled", open: true, items: [
-    { seg: "view", opts: [["Zepředu", [0, 0]], ["45° vlevo", [-45, 0]], ["45° vpravo", [45, 0]], ["Z boku", [90, 0]], ["Zespodu", [-30, -24]], ["Shora", [25, 22]], ["Zezadu", [140, 0]]] },
-    { k: "yaw", l: "Otočení", min: -180, max: 180, step: 1, d: 0, view: true }, { k: "pitch", l: "Sklon", min: -35, max: 35, step: 1, d: 0, view: true } ] },
+    { seg: "view", opts: [["Zepředu", [0, 0]], ["45° vlevo", [-45, 0]], ["45° vpravo", [45, 0]], ["Z boku", [90, 0]], ["Zespodu", [-30, -24], "hlava"], ["Shora", [25, 22], "hlava"], ["Zezadu", [140, 0]]] },
+    { k: "yaw", l: "Otočení", min: -180, max: 180, step: 1, d: 0, view: true }, { k: "pitch", l: "Sklon", min: -35, max: 35, step: 1, d: 0, view: true, tab: "hlava" } ] },
   { t: "Světlo", open: true, items: [
     { k: "light.0", l: "Směr světla (− zleva, + zprava)", min: -90, max: 90, step: 1, d: 0, view: true }, { k: "light.1", l: "Výška světla", min: -30, max: 80, step: 1, d: 0, view: true },
     { k: "shadow", l: "Síla vržených stínů", min: 0, max: 1, step: 0.01, d: 2, view: true } ],
     hint: "Světlo stojí vůči kameře: když hlavu otočíš, stíny se po ní posunou." },
-  { t: "Rysy", open: true, items: [{ k: "chad", l: "Výraznost (1 měkké, 2 podle videa, 5 nejvýraznější)", min: 1, max: 5, step: 0.05, d: 2 }] },
-  { t: "Lícní kosti", open: true, items: [
+  { t: "Rysy", tab: "hlava", open: true, items: [{ k: "chad", l: "Výraznost (1 měkké, 2 podle videa, 5 nejvýraznější)", min: 1, max: 5, step: 0.05, d: 2 }] },
+  { t: "Lícní kosti", tab: "hlava", open: true, items: [
     { sub: "Kostra" },
     { k: "cheek.0", l: "Šířka lícních kostí", min: -0.12, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.1", l: "Vystoupení dopředu", min: -0.12, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.2", l: "Výš / níž", min: -0.1, max: 0.12, step: 0.005, d: 3 },
     { sub: "Flesh" },
     { k: "cheek.3", l: "Tvář pod lícní kostí (propadlá … plná)", min: -0.16, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.4", l: "Dolní tvář u koutků (propadlá … plná)", min: -0.12, max: 0.14, step: 0.005, d: 3 } ] },
-  { t: "Čelist", open: true, items: [
+  { t: "Čelist", tab: "hlava", open: true, items: [
     { seg: "jaw", opts: [["1 ostrý roh", 1], ["2 zkosený", 2], ["3 oblý", 3], ["4 hranatá", 4], ["5 sval", 5]] },
     { sub: "Kostra" },
     { k: "jaw.3", l: "Zkosení rohu (jak daleko od rohu začíná)", min: 0.05, max: 0.6, step: 0.01, d: 2 }, { k: "jaw.4", l: "Ostrost rohu (0 rovné zkosení, 1 ostrý)", min: 0, max: 1, step: 0.01, d: 2 },
@@ -848,11 +1079,11 @@ const GROUPS = [
     { k: "jaw.0", l: "Roh čelisti do šířky", min: -0.15, max: 0.2, step: 0.005, d: 3 }, { k: "jaw.1", l: "Roh čelisti výš / níž", min: -0.3, max: 0.12, step: 0.005, d: 3 }, { k: "jaw.2", l: "Roh čelisti dopředu / dozadu", min: -0.25, max: 0.15, step: 0.005, d: 3 },
     { sub: "Flesh" },
     { k: "jaw.6", l: "Žvýkací sval", min: 0, max: 0.2, step: 0.005, d: 3 }, { k: "under", l: "Podbradek (vytažený nahoru … plný)", min: -1.2, max: 1.2, step: 0.02, d: 2 } ] },
-  { t: "Nos", items: [
+  { t: "Nos", tab: "hlava", items: [
     { seg: "nose", opts: [["1 klín", 1], ["2 plochý hřbet", 2], ["3 delší", 3], ["4 širší", 4], ["5 hrbolek", 5]] },
     { k: "nose.0", l: "Šířka hřbetu", min: 0, max: 0.12, step: 0.005, d: 3 }, { k: "nose.1", l: "Šířka špičky", min: 0, max: 0.16, step: 0.005, d: 3 }, { k: "nose.2", l: "Vystoupení špičky", min: 1.6, max: 2.0, step: 0.01, d: 2 },
     { k: "nose.3", l: "Výška špičky", min: -0.62, max: -0.3, step: 0.01, d: 2 }, { k: "nose.4", l: "Spodek nosu", min: -0.72, max: -0.5, step: 0.005, d: 3 }, { k: "nose.5", l: "Šířka křídel", min: 0.16, max: 0.36, step: 0.005, d: 3 }, { k: "nose.6", l: "Hrbolek", min: 0, max: 0.12, step: 0.005, d: 3 } ] },
-  { t: "Vlasy", open: true, items: [
+  { t: "Vlasy", tab: "hlava", open: true, items: [
     { toggle: "hairMode", l: "Samostatné prameny (vypnuto = hladká skořepina)" },
     { sub: "Prameny" },
     { k: "hair.0", l: "Pramenů napříč", min: 5, max: 41, step: 1, d: 0 }, { k: "hair.1", l: "Vrstev za sebou", min: 1, max: 6, step: 1, d: 0 },
@@ -861,7 +1092,7 @@ const GROUPS = [
     { k: "hair.6", l: "Rozcuchanost", min: 0, max: 2.5, step: 0.05, d: 2 }, { k: "hair.3", l: "Článků v jednom prameni", min: 3, max: 10, step: 1, d: 0 },
     { sub: "Tvar účesu" },
     { k: "hairShape.0", l: "Výška nahoře", min: -0.3, max: 0.4, step: 0.01, d: 2 }, { k: "hairShape.1", l: "Do stran", min: 0.75, max: 1.3, step: 0.01, d: 2 }, { k: "hairShape.2", l: "Zdvih vpředu", min: -0.2, max: 0.35, step: 0.01, d: 2 } ] },
-  { t: "Oči a obočí", items: [
+  { t: "Oči a obočí", tab: "hlava", items: [
     { seg: "eyes", opts: [["1 nálepka", 1], ["2 komiksová", 2], ["3 koule", 3], ["4 broušená víčka", 4], ["5 okno", 5]] },
     { k: "eyeK", l: "Velikost očí", min: 0.7, max: 1.4, step: 0.01, d: 2 },
     { seg: "brows", opts: [["Obočí jako 3D prvek", 2], ["Obočí jako nálepka", 1]] },
@@ -871,16 +1102,17 @@ const GROUPS = [
     { k: "browShape.0", l: "Plná část (kde začíná ocas)", min: 0.1, max: 0.75, step: 0.01, d: 2 }, { k: "browShape.1", l: "Tloušťka ocasu", min: 0.3, max: 2.5, step: 0.05, d: 2 },
     { k: "browShape.2", l: "Oblouk (0 rovné, víc = klenutější)", min: 0, max: 2.5, step: 0.05, d: 2 }, { k: "browShape.3", l: "Sklon (vnější konec níž … výš)", min: -0.08, max: 0.08, step: 0.005, d: 3 },
     { k: "browShape.4", l: "Délka obočí", min: 0.75, max: 1.15, step: 0.01, d: 2 } ] },
-  { t: "Polygony", items: [
+  { t: "Polygony", tab: "hlava", items: [
     { k: "detail", l: "Hustota sítě hlavy (1 nejhrubší, 3 ruční síť, 5 nejjemnější)", min: 1, max: 5, step: 1, d: 0 },
     { k: "smooth", l: "Vyhlazení zjemněné sítě (jen úrovně 4 a 5)", min: 0, max: 1, step: 0.01, d: 2 },
     { k: "edge", l: "Viditelnost hran", min: 0, max: 0.5, step: 0.01, d: 2 } ],
     hint: "Úrovně 1 a 2 nepoužívají zjemněnou čelist, její slidery se u nich neprojeví." },
-  { t: "Výraz (jen na zkoušku)", items: [
+  { t: "Výraz (jen na zkoušku)", tab: "hlava", items: [
     { k: "blink", l: "Mrknutí", min: 0, max: 1, step: 0.01, d: 2, view: true }, { k: "mouth", l: "Otevření pusy", min: 0, max: 1, step: 0.01, d: 2, view: true }, { k: "smile", l: "Úsměv", min: -1, max: 1, step: 0.01, d: 2, view: true },
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Nová záložka Tělo (přepínač Hlava | Tělo nahoře): celá postava vestoje a slidery typu těla. Ramena, hruď, svaly, pas, boky, délka rukou, nohou a trupu, výška těla proti hlavě a pět předvoleb. Typ těla se ukládá a posílá spolu s hlavou."],
   ["11. 12. 2026", "Při první návštěvě se ukáže krátký návod (kdykoli ho otevřeš tlačítkem Jak na to). K návrhu je potřeba přezdívka a z jednoho zařízení jdou poslat nejvýš tři návrhy."],
   ["11. 12. 2026", "Návrh už nemá žádné meze: poslat jde jakékoli nastavení sliderů."],
   ["11. 12. 2026", "Na telefonu jsou sekce sbalené a otevřená je vždy jen jedna, takže se tolik neroluje. Tři malé pohledy pod hlavou jsou pryč, pevné pohledy zůstaly v sekci Pohled."],
@@ -901,22 +1133,23 @@ const NEWS = [
 /* Kam se návrh posílá na pozadí: Google formulář { url: "https://docs.google.com/forms/d/e/…/formResponse", navrh: "entry.1", jmeno: "entry.2", pozn: "entry.3" };
    null = jen kopírování. Odpovědi padají do tabulky formuláře; přehnané hodnoty se tam filtrují znovu (avatar.py, navrh_problemy). */
 const FORM = { url: "https://docs.google.com/forms/d/e/1FAIpQLScr-savjplqt7ZYyo30QoDJf9i0lClIFRVrH6iZIX6PriAF3Q/formResponse", navrh: "entry.782571816", jmeno: "entry.1565508596", pozn: "entry.1162431528" };
-const get = k => { const [a, i] = k.split("."); return i === undefined ? P[a] : P[a][+i]; };
-const set = (k, v) => { const [a, i] = k.split("."); if (i === undefined) P[a] = v; else P[a][+i] = v; };
+const get = k => { const [a, i] = k.split("."); return i === undefined ? P[a] : P[a][i]; };
+const set = (k, v) => { const [a, i] = k.split("."); if (i === undefined) P[a] = v; else P[a][i] = v; };
 const panel = document.getElementById("panel"), big = document.getElementById("big"), cv = document.getElementById("cv"), hud = document.getElementById("hud");
 const sliders = {};
 const NARROW = window.matchMedia("(max-width: 760px)").matches;
-let model = null, dirty = { geo: true, view: true }, raf = 0;
+let model = null, telo = null, TAB = "hlava", dirty = { geo: true, telo: true, view: true }, raf = 0;
 
 function buildUI() {
-  for (const g of GROUPS) {
+  for (const g of [...GROUPS_TELO, ...GROUPS]) {
     const d = document.createElement("details"); if (g.open && !(NARROW && g.t === "Pohled")) d.open = true;
+    if (g.tab) d.dataset.tab = g.tab;
     d.innerHTML = "<summary>" + g.t + "</summary>";
     for (const it of g.items) {
       if (it.sub) { const h = document.createElement("h3"); h.className = "sub"; h.textContent = it.sub; d.appendChild(h); }
       else if (it.seg) {
         const s = document.createElement("div"); s.className = "seg"; s.dataset.seg = it.seg;
-        it.opts.forEach(([label, val]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", () => pick(it.seg, val)); b._val = val; s.appendChild(b); });
+        it.opts.forEach(([label, val, tab]) => { const b = document.createElement("button"); b.type = "button"; b.textContent = label; b.addEventListener("click", () => pick(it.seg, val)); b._val = val; if (tab) b.dataset.tab = tab; s.appendChild(b); });
         d.appendChild(s);
       } else if (it.toggle) {
         const r = document.createElement("div"); r.className = "row"; const id = "t-" + it.toggle;
@@ -926,9 +1159,10 @@ function buildUI() {
         d.appendChild(r);
       } else {
         const r = document.createElement("div"); r.className = "row"; const id = "s-" + it.k.replace(".", "-");
+        if (it.tab) r.dataset.tab = it.tab;
         r.innerHTML = '<label for="' + id + '">' + it.l + '</label><input type="range" id="' + id + '" min="' + it.min + '" max="' + it.max + '" step="' + it.step + '"><output for="' + id + '"></output>';
         const inp = r.querySelector("input"), o = r.querySelector("output");
-        inp.addEventListener("input", () => { set(it.k, +inp.value); o.textContent = (+inp.value).toFixed(it.d); changed(!it.view); });
+        inp.addEventListener("input", () => { set(it.k, +inp.value); o.textContent = (+inp.value).toFixed(it.d); changed(it.k.startsWith("telo.") ? "telo" : !it.view); });
         sliders[it.k] = { inp, o, it }; d.appendChild(r);
       }
     }
@@ -948,6 +1182,7 @@ function buildUI() {
   panel.appendChild(ex);
   panel.appendChild(nw);                                   // novinky až úplně na konci
   accordion();
+  for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => setTab(b.dataset.tab, true));
   let sending = false;
   document.getElementById("send").addEventListener("click", async () => {
     if (!FORM || sending) return;
@@ -991,8 +1226,23 @@ function accordion() {
     });
   }
 }
+/* Záložky Hlava | Tělo: přepínají náhled a sekce v panelu. Záložka je v adrese (#telo), takže vydrží obnovení stránky a jde poslat odkazem. */
+function setTab(t, user) {
+  TAB = t === "telo" ? "telo" : "hlava";
+  document.body.classList.toggle("telo", TAB === "telo");
+  for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === TAB));
+  document.getElementById("stage").setAttribute("aria-label", TAB === "telo" ? "Náhled postavy" : "Náhled hlavy");
+  if (user) try { history.replaceState(null, "", location.pathname + location.search + (TAB === "telo" ? "#telo" : "")); } catch (e) {}
+  if (window.matchMedia("(max-width: 760px)").matches) {     // mobil: sekce sbalit, u těla rovnou otevřít jeho jedinou sekci
+    for (const d of panel.querySelectorAll(":scope > details")) d.open = TAB === "telo" && d.dataset.tab === "telo";
+    panel.scrollTop = 0;
+  }
+  changed(false);
+}
+const sameTelo = (a, b) => Object.keys(TELO).every(k => Math.abs(a[k] - b[k]) < 1e-9);
 function pick(seg, val) {
-  if (seg === "view") { P.yaw = val[0]; P.pitch = val[1]; syncUI(); changed(false); return; }
+  if (seg === "view") { P.yaw = val[0]; if (TAB !== "telo") P.pitch = val[1]; syncUI(); changed(false); return; }
+  if (seg === "telo") { P.telo = typTela(val); syncUI(); changed("telo"); return; }
   if (seg === "jaw") P.jaw = JAWS[val].slice(); else if (seg === "nose") P.nose = NOSES[val].slice(); else P[seg] = val;
   syncUI(); changed(true);
 }
@@ -1001,7 +1251,7 @@ function syncUI() {
   for (const k in sliders) { const { inp, o, it } = sliders[k], v = +get(k); inp.value = v; o.textContent = v.toFixed(it.d); }
   for (const s of document.querySelectorAll(".seg")) for (const b of s.children) {
     const g = s.dataset.seg, v = b._val;
-    b.classList.toggle("on", g === "view" ? (P.yaw === v[0] && P.pitch === v[1]) : g === "jaw" ? same(P.jaw, JAWS[v]) : g === "nose" ? same(P.nose, NOSES[v]) : P[g] === v);
+    b.classList.toggle("on", g === "view" ? (P.yaw === v[0] && (TAB === "telo" || P.pitch === v[1])) : g === "telo" ? sameTelo(P.telo, typTela(v)) : g === "jaw" ? same(P.jaw, JAWS[v]) : g === "nose" ? same(P.nose, NOSES[v]) : P[g] === v);
   }
   for (const t of ["hairMode"]) { const c = document.getElementById("t-" + t); if (c) c.checked = !!P[t]; }
 }
@@ -1019,6 +1269,8 @@ function importText(text) {
   if ([1, 2, 3, 4, 5].includes(o.eyes)) N.eyes = o.eyes;
   if ([1, 2].includes(o.brows)) N.brows = o.brows;
   if ([1, 2, 3, 4, 5].includes(o.detail)) N.detail = o.detail;
+  N.telo = { ...TELO };                                     // typ těla: jen známé klíče, chybí-li, výchozí
+  if (o.telo && typeof o.telo === "object" && !Array.isArray(o.telo)) { let ok = 0; for (const k in TELO) { const v = num("telo." + k, o.telo[k]); if (v !== null) { N.telo[k] = v; ok++; } } if (ok) hit += 3; }
   if (hit < 3) return false;
   P = N; return true;
 }
@@ -1041,21 +1293,23 @@ function exportObj() {
   const r = (v, n = 3) => +(+v).toFixed(n);
   const o = { hair: P.hairMode ? [Math.round(P.hair[0]), Math.round(P.hair[1]), r(P.hair[2]), Math.round(P.hair[3]), r(P.hair[4]), r(P.hair[5]), r(P.hair[6]), r(P.hair[7])] : 0, hair_shape: P.hairShape.map(v => r(v)), eyes: P.eyes, eye_k: r(P.eyeK),
     brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), detail: P.detail, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
+  o.telo = {}; for (const k in TELO) o.telo[k] = r(P.telo[k]);
   return o;
 }
-const exportText = () => JSON.stringify(exportObj()).replace(/,"/g, ',\n "').replace(/^\{/, "{\n ").replace(/\}$/, "\n}");
-function changed(geo) {
-  dirty.view = true; if (geo) dirty.geo = true;
+const exportText = () => "{\n " + Object.entries(exportObj()).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n ") + "\n}";
+function changed(geo) {                                    // geo: true = změnil se tvar (hlava i tělo), "telo" = jen tělo, false = jen pohled
+  dirty.view = true; if (geo === "telo") dirty.telo = true; else if (geo) dirty.geo = dirty.telo = true;
   if (!raf) raf = requestAnimationFrame(frame);
 }
 function frame() {
   raf = 0;
   const st = { blink: P.blink, mouth: P.mouth, smile: P.smile, brow: P.browUp, look: [P.look, 0], frown: 0 };
-  const geo = dirty.geo;
+  const geo = dirty.geo, body = TAB === "telo";
   if (geo || !model) { model = buildModel(P); }
-  dirty = { geo: false, view: false };
-  const n = paint(cv, model, st, P.yaw, P.pitch, P.edge);
-  hud.textContent = n + " plošek · otočení " + Math.round(P.yaw) + "° · sklon " + Math.round(P.pitch) + "°";
+  if (body && (dirty.telo || !telo)) { telo = buildBody(P.telo); dirty.telo = false; }
+  dirty = { geo: false, telo: dirty.telo, view: false };
+  const n = body ? paint(cv, model, st, P.yaw, 0, P.edge * 0.5, bodyView(telo)) : paint(cv, model, st, P.yaw, P.pitch, P.edge);   // postava je v obraze menší: hrany slabší
+  hud.textContent = n + " plošek · otočení " + Math.round(P.yaw) + "° · " + (body ? "výška " + (telo.m.VYSKA / 3.3).toFixed(1) + " hlavy" : "sklon " + Math.round(P.pitch) + "°");
   document.getElementById("exp").textContent = exportText();
   updateSend();
   syncUI();
@@ -1063,11 +1317,22 @@ function frame() {
 }
 let drag = null;
 big.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: P.yaw, pitch: P.pitch }; big.classList.add("drag"); big.setPointerCapture(e.pointerId); });
-big.addEventListener("pointermove", e => { if (!drag) return; P.yaw = clamp(Math.round(drag.yaw + (e.clientX - drag.x) * 0.5), -180, 180); P.pitch = clamp(Math.round(drag.pitch + (e.clientY - drag.y) * 0.3), -35, 35); changed(false); });
+big.addEventListener("pointermove", e => { if (!drag) return; P.yaw = clamp(Math.round(drag.yaw + (e.clientX - drag.x) * 0.5), -180, 180); if (TAB !== "telo") P.pitch = clamp(Math.round(drag.pitch + (e.clientY - drag.y) * 0.3), -35, 35); changed(false); });
 const endDrag = () => { drag = null; big.classList.remove("drag"); };
 big.addEventListener("pointerup", endDrag); big.addEventListener("pointercancel", endDrag);
 window.addEventListener("resize", () => changed(false));
 window.__dbg = () => { const s = V => +V.reduce((a, p) => a + Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2]), 0).toFixed(3); return { skin: [model.V.length, s(model.V)], nose: s(model.nose.V), hair: model.hair.map(h => [h.V.length, s(h.V)]), locks: model.locks ? [model.locks.vr.length, model.locks.F.length, s(model.locks.V)] : null, n45: faces3d(model, { blink: 0, mouth: 0, smile: 0.25, brow: 0, look: [0, 0], frown: 0 }, -45, 0).length, gl: !!glInit(), front: model.front.length, brow: s(browMesh(model, { brow: 0, frown: 0 }, 1).V) }; };
+/* Součty těla pro kontrolu shody s postava.py (work/avatar/telo_shoda.py): T = typ těla (nic = nastavený), → počet trojúhelníků,
+   [Σx, Σy, Σz, Σ(|x| + |y| + |z|)] celkem a [počet, Σx, Σy, Σz, Σ|·|] po dílech, počty trojúhelníků podle barvy, y podrážek. */
+window.__dbgTelo = T => {
+  const B = buildBody(T == null ? P.telo : T), r = v => +v.toFixed(6), o = { n: B.F.length, sum: [0, 0, 0, 0], dily: {}, barvy: {}, zem: r(B.m.ZEM) };
+  for (const f of B.F) {
+    const d = o.dily[f.dil] || (o.dily[f.dil] = [0, 0, 0, 0, 0]); d[0]++; o.barvy[f.col] = (o.barvy[f.col] || 0) + 1;
+    for (const p of f.q) for (let k = 0; k < 3; k++) { d[k + 1] += p[k]; d[4] += Math.abs(p[k]); o.sum[k] += p[k]; o.sum[3] += Math.abs(p[k]); }
+  }
+  o.sum = o.sum.map(r); for (const k in o.dily) o.dily[k] = o.dily[k].map(r);
+  return o;
+};
 /* Odkaz na soukromý přehled návrhů se ukáže jen na zařízení, kde byla stránka jednou otevřena s kotvou #moje (kotva #cizi
    ho zase schová). Přehled sám je soukromý, cizí člověk by se přes odkaz nikam nedostal. */
 try {
@@ -1077,7 +1342,8 @@ try {
   document.getElementById("mine").hidden = localStorage.getItem("hlava3d-moje") !== "1";
 } catch (e) {}
 const MINE = !document.getElementById("mine").hidden;
-buildUI(); syncUI(); changed(true);
+buildUI(); setTab(location.hash === "#telo" ? "telo" : "hlava"); syncUI(); changed(true);
+window.addEventListener("hashchange", () => { if (/^(#telo|#hlava|)$/.test(location.hash)) setTab(location.hash === "#telo" ? "telo" : "hlava"); });
 /* Návod: sám se ukáže jen při první návštěvě, pak je pod tlačítkem „Jak na to". */
 {
   const guide = document.getElementById("guide");
