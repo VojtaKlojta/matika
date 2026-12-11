@@ -614,13 +614,13 @@ function eyeParts(M, st, s) {
 }
 
 /* ═════════ Tělo: přepis Postava z postava.py (bez batohu, klidová póza; stejná data, vzorce i pořadí výpočtů) ═════════ */
-const TELO = { ramena: 1, hrud: 1, svaly: 0, pas: 1, boky: 1, ruce: 1, nohy: 1, trup: 1, vyska: 1 };   // násobky nynější postavy, jen svaly jsou míra −0,5 … 1
-const TYPY_TELA = { zaklad: {}, atlet: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95 }, svalovec: { ramena: 1.24, hrud: 1.24, svaly: 0.85, pas: 1.02, boky: 1.04 },
+const TELO = { ramena: 1, hrud: 1, svaly: 0, pas: 1, boky: 1, ruce: 1, nohy: 1, trup: 1, vyska: 1 };   // násobky základní postavy, jen svaly jsou míra −0,5 … 1
+const TYPY_TELA = { vojta: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95, nohy: 1.05, trup: 0.94, ruce: 0.96 }, zaklad: {}, atlet: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95 }, svalovec: { ramena: 1.24, hrud: 1.24, svaly: 0.85, pas: 1.02, boky: 1.04 },
   dlouhan: { ramena: 0.97, hrud: 0.96, svaly: -0.25, nohy: 1.10, ruce: 1.07, trup: 0.97 }, podsadity: { ramena: 1.10, hrud: 1.16, svaly: 0.3, pas: 1.16, boky: 1.10, nohy: 0.92, ruce: 0.95 } };
 const BARVY = { kosile: "#A9C6EA", kosile_sv: "#C9DCF4", kosile_tm: "#84A5D2", kuze: SKIN, kuze_tm: SKIN_SH, kalhoty: "#55637A", bota: "#8A5A38", bota_lem: "#6B4429", podrazka: "#2B2724" };
 const TY0 = [-8.0, -6.9, -5.6, -4.4, -3.0, -2.38, -1.95, -1.70], TRX0 = [1.42, 1.33, 1.40, 1.46, 1.46, 1.56, 1.20, 0.62], TRZ0 = [0.84, 0.78, 0.84, 0.84, 0.80, 0.68, 0.62, 0.58];   // řezy trupu odspodu
 function typTela(t) {                                       // nic | jméno typu | slovník | JSON (i celý návrh s klíčem "telo") → úplný slovník TELO
-  if (t == null) return { ...TELO };
+  if (t == null) return { ...TELO, ...TYPY_TELA.vojta };       // výchozí postava = Vojtův výběr
   if (typeof t === "string") t = TYPY_TELA[t] || JSON.parse(t);
   if (t.telo && typeof t.telo === "object") t = t.telo;
   const o = { ...TELO };
@@ -743,8 +743,8 @@ function buildBody(T) {
   });
   S.forEach(([pts, col], i) => { for (const P3 of nalep(pts, front, 0.012 + 0.003 * i)) dil("nalepky", earclip(P3).map(t => [P3[t[0]], P3[t[1]], P3[t[2]]]), col, true); });
   /* pánev */
-  const bb = m.t.boky, tv = [[0.3, 1.14, 0.68], [-0.8, 1.24, 0.74], [-1.9, 1.42, 0.88], [-2.8, 1.02, 0.70]];
-  dil("panev", plast(tv.map(([dy, rx, rz]) => Array.from({ length: 10 }, (_, j) => { const a = j * (TAU / 10) + TAU / 20; return [rx * bb * k * Math.sin(a), PAS[1] + dy * k, -0.02 + rz * (0.5 + 0.5 * bb) * k * Math.cos(a)]; })), true, true), b.kalhoty);
+  const bb = m.t.boky, tv = [[0.3, 1.10, 0.64, 0.03], [-0.8, 1.22, 0.71, 0.02], [-1.9, 1.42, 0.88, -0.02], [-2.8, 1.02, 0.70, -0.02]];   // vršek pánve v ose trupu
+  dil("panev", plast(tv.map(([dy, rx, rz, cz]) => Array.from({ length: 10 }, (_, j) => { const a = j * (TAU / 10) + TAU / 20; return [rx * bb * k * Math.sin(a), PAS[1] + dy * k, cz + rz * (0.5 + 0.5 * bb) * k * Math.cos(a)]; })), true, true), b.kalhoty);
   /* nohy a paže v klidu: kotníky pod kyčlemi (lehce pokrčená kolena), paže volně visí, loket ohnutý o 10° */
   const lat = [1, 0, 0], bota = stavBotu(k), abd = m.ABD * Math.PI / 180, c10 = Math.cos(10 * Math.PI / 180), s10 = Math.sin(10 * Math.PI / 180);
   for (const sg of [-1, 1]) {
@@ -1036,18 +1036,18 @@ function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
 
 /* ═════════ Ovládání ═════════ */
 const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.055, -0.095, 0, 0, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], brow: [0.335, 1], detail: 3, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
-  yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO } };
+  yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO, ...TYPY_TELA.vojta } };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
 if (P.hair.length < 4) P.hair.push(hairSegs(Math.round(P.hair[0])));
 if (P.browH === 0.05 || P.browH === 0.09) P.browH = 0.07;
 for (const v of [1, 1, 1, 0.5].slice(P.hair.length - 4)) P.hair.push(v);
-try { P.telo = typTela(P.telo); } catch (e) { P.telo = { ...TELO }; }
+try { P.telo = typTela(P.telo); } catch (e) { P.telo = typTela(null); }
 /* Záložka Tělo: celá postava a typ těla (klíče jako TELO v postava.py). Sekce s tab: "telo" / "hlava" jsou vidět jen ve své
    záložce, sekce bez značky v obou. */
 const GROUPS_TELO = [
   { t: "Typ těla", tab: "telo", open: true, items: [
-    { seg: "telo", opts: [["Nynější", "zaklad"], ["Atlet", "atlet"], ["Svalovec", "svalovec"], ["Dlouhán", "dlouhan"], ["Podsaditý", "podsadity"]] },
+    { seg: "telo", opts: [["Vojta", "vojta"], ["Původní", "zaklad"], ["Atlet", "atlet"], ["Svalovec", "svalovec"], ["Dlouhán", "dlouhan"], ["Podsaditý", "podsadity"]] },
     { sub: "Trup" },
     { k: "telo.ramena", l: "Šířka ramen", min: 0.85, max: 1.35, step: 0.01, d: 2 }, { k: "telo.hrud", l: "Hruď", min: 0.85, max: 1.35, step: 0.01, d: 2 },
     { k: "telo.svaly", l: "Svaly (−0,5 hubený, 0 nynější, 1 hodně svalů)", min: -0.5, max: 1, step: 0.01, d: 2 },
@@ -1055,7 +1055,7 @@ const GROUPS_TELO = [
     { sub: "Délky" },
     { k: "telo.ruce", l: "Délka rukou", min: 0.85, max: 1.20, step: 0.01, d: 2 }, { k: "telo.nohy", l: "Délka nohou", min: 0.85, max: 1.20, step: 0.01, d: 2 },
     { k: "telo.trup", l: "Délka trupu", min: 0.90, max: 1.15, step: 0.01, d: 2 }, { k: "telo.vyska", l: "Výška těla proti hlavě", min: 0.90, max: 1.15, step: 0.01, d: 2 } ],
-    hint: "Hodnoty jsou násobky nynější postavy (1 = beze změny), jen svaly jsou míra. Hlava zůstává, jak je nastavená v záložce Hlava." },
+    hint: "Hodnoty jsou násobky základní postavy (předvolba Původní = samé 1), jen svaly jsou míra. Hlava zůstává, jak je nastavená v záložce Hlava." },
 ];
 const GROUPS = [
   { t: "Pohled", open: true, items: [
@@ -1112,6 +1112,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Výchozí tělo je teď atletičtější: širší ramena a hruď, delší nohy, kratší trup a ruce (předvolba Vojta; dřívější postava je pod Původní)."],
   ["11. 12. 2026", "Výchozí hlava má užší a méně vystouplé lícní kosti a o něco výraznější rysy (Rysy 2,7; Lícní kosti: šířka −0,055, vystoupení −0,095)."],
   ["11. 12. 2026", "Nová záložka Tělo (přepínač Hlava | Tělo nahoře): celá postava vestoje a slidery typu těla. Ramena, hruď, svaly, pas, boky, délka rukou, nohou a trupu, výška těla proti hlavě a pět předvoleb. Typ těla se ukládá a posílá spolu s hlavou."],
   ["11. 12. 2026", "Při první návštěvě se ukáže krátký návod (kdykoli ho otevřeš tlačítkem Jak na to). K návrhu je potřeba přezdívka a z jednoho zařízení jdou poslat nejvýš tři návrhy."],
@@ -1270,7 +1271,7 @@ function importText(text) {
   if ([1, 2, 3, 4, 5].includes(o.eyes)) N.eyes = o.eyes;
   if ([1, 2].includes(o.brows)) N.brows = o.brows;
   if ([1, 2, 3, 4, 5].includes(o.detail)) N.detail = o.detail;
-  N.telo = { ...TELO };                                     // typ těla: jen známé klíče, chybí-li, výchozí
+  N.telo = typTela(null);                                   // typ těla: jen známé klíče, chybí-li, výchozí
   if (o.telo && typeof o.telo === "object" && !Array.isArray(o.telo)) { let ok = 0; for (const k in TELO) { const v = num("telo." + k, o.telo[k]); if (v !== null) { N.telo[k] = v; ok++; } } if (ok) hit += 3; }
   if (hit < 3) return false;
   P = N; return true;
