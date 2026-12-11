@@ -298,6 +298,8 @@ function chadRings(c, P) {
   o(7, 2, 0.6 * ff, 0, ff); o(7, 3, 0.7 * ff); o(8, 3, 0.4 * ff); o(8, 2, 0, 0, 0.4 * ff); // flesh: tvář pod kostí
   o(8, 2, 0.5 * fm, 0, fm); o(9, 2, 0.4 * fm, 0, 0.7 * fm); o(9, 3, 0.5 * fm);            // flesh: dolní tvář
   o(11, 0, 0, -0.10 * u, 0.10 * u); o(11, 1, 0, -0.09 * u, 0.09 * u); o(11, 2, 0, -0.07 * u, 0.06 * u); o(11, 3, 0, -0.04 * u); o(12, 0, 0, 0, 0.04 * u);   // podbradek
+  const [rz, ed] = P.orbit;                                 // očnice: oblouk nad očima a dno důlku proti sobě = menší převis
+  o(3, 0, 0, 0, rz); o(3, 1, 0, 0, rz); o(3, 2, 0, 0, 0.6 * rz); o(4, 1, 0, 0, ed); o(4, 2, 0, 0, ed); o(5, 1, 0, 0, 0.8 * ed); o(5, 2, 0, 0, 0.6 * ed);
   return R;
 }
 function jawRings(R, jaw) {
@@ -1035,7 +1037,7 @@ function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
 }
 
 /* ═════════ Ovládání ═════════ */
-const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.055, -0.095, 0, 0, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], brow: [0.335, 1], detail: 3, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
+const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.055, -0.095, 0, 0, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], brow: [0.335, 1], detail: 3, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
   yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO, ...TYPY_TELA.vojta } };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
@@ -1095,6 +1097,10 @@ const GROUPS = [
   { t: "Oči a obočí", tab: "hlava", items: [
     { seg: "eyes", opts: [["1 nálepka", 1], ["2 komiksová", 2], ["3 koule", 3], ["4 broušená víčka", 4], ["5 okno", 5]] },
     { k: "eyeK", l: "Velikost očí", min: 0.7, max: 1.4, step: 0.01, d: 2 },
+    { sub: "Očnice" },
+    { k: "orbit.0", l: "Nadočnicový oblouk (ustoupí … vystoupí)", min: -0.12, max: 0.08, step: 0.005, d: 3 },
+    { k: "orbit.1", l: "Hloubka očí (zapadlé … vystouplé)", min: -0.10, max: 0.25, step: 0.005, d: 3 },
+    { sub: "Obočí" },
     { seg: "brows", opts: [["Obočí jako 3D prvek", 2], ["Obočí jako nálepka", 1]] },
     { k: "brow.0", l: "Výška obočí", min: 0.27, max: 0.46, step: 0.005, d: 3 }, { k: "brow.1", l: "Tloušťka obočí", min: 0.5, max: 1.8, step: 0.02, d: 2 },
     { k: "browH", l: "Vystouplost obočí (jen 3D prvek)", min: 0.02, max: 0.22, step: 0.005, d: 3 },
@@ -1112,6 +1118,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Očnice: dva nové slidery v sekci Oči a obočí. Nadočnicový oblouk jde posunout dozadu a oči vytáhnout z důlku, takže převis nad očima může být menší."],
   ["11. 12. 2026", "Výchozí tělo je teď atletičtější: širší ramena a hruď, delší nohy, kratší trup a ruce (předvolba Vojta; dřívější postava je pod Původní)."],
   ["11. 12. 2026", "Výchozí hlava má užší a méně vystouplé lícní kosti a o něco výraznější rysy (Rysy 2,7; Lícní kosti: šířka −0,055, vystoupení −0,095)."],
   ["11. 12. 2026", "Nová záložka Tělo (přepínač Hlava | Tělo nahoře): celá postava vestoje a slidery typu těla. Ramena, hruď, svaly, pas, boky, délka rukou, nohou a trupu, výška těla proti hlavě a pět předvoleb. Typ těla se ukládá a posílá spolu s hlavou."],
@@ -1266,7 +1273,7 @@ function importText(text) {
   const arr = (key, src, n) => { if (!Array.isArray(src) || src.length !== n) return false; const out = src.map((v, i) => num(key + "." + i, v)); if (out.some(v => v === null)) return false; N[key] = out; return true; };
   let hit = 0;
   if (o.hair === 0) { N.hairMode = 0; hit++; } else if (arr("hair", o.hair, 8)) { N.hairMode = 1; N.hair[0] = Math.round(N.hair[0]); N.hair[1] = Math.round(N.hair[1]); N.hair[3] = Math.round(N.hair[3]); hit++; }
-  for (const [key, src, n] of [["hairShape", o.hair_shape, 3], ["brow", o.brow, 2], ["browShape", o.brow_shape, 5], ["cheek", o.cheek, 5], ["jaw", o.jaw, 7], ["nose", o.nose, 7], ["light", o.light, 2]]) if (arr(key, src, n)) hit++;
+  for (const [key, src, n] of [["hairShape", o.hair_shape, 3], ["brow", o.brow, 2], ["browShape", o.brow_shape, 5], ["orbit", o.orbit, 2], ["cheek", o.cheek, 5], ["jaw", o.jaw, 7], ["nose", o.nose, 7], ["light", o.light, 2]]) if (arr(key, src, n)) hit++;
   for (const [key, src] of [["eyeK", o.eye_k], ["browH", o.brow_h], ["chad", o.chad], ["under", o.under], ["smooth", o.smooth], ["edge", o.edge], ["shadow", o.shadow]]) { const v = num(key, src); if (v !== null) { N[key] = v; hit++; } }
   if ([1, 2, 3, 4, 5].includes(o.eyes)) N.eyes = o.eyes;
   if ([1, 2].includes(o.brows)) N.brows = o.brows;
@@ -1294,7 +1301,7 @@ function updateSend() {
 function exportObj() {
   const r = (v, n = 3) => +(+v).toFixed(n);
   const o = { hair: P.hairMode ? [Math.round(P.hair[0]), Math.round(P.hair[1]), r(P.hair[2]), Math.round(P.hair[3]), r(P.hair[4]), r(P.hair[5]), r(P.hair[6]), r(P.hair[7])] : 0, hair_shape: P.hairShape.map(v => r(v)), eyes: P.eyes, eye_k: r(P.eyeK),
-    brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), detail: P.detail, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
+    brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), orbit: P.orbit.map(v => r(v)), detail: P.detail, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
   o.telo = {}; for (const k in TELO) o.telo[k] = r(P.telo[k]);
   return o;
 }
