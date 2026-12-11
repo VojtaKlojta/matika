@@ -78,6 +78,7 @@ input[type=range] { touch-action: pan-y; }
 .field label { color: var(--muted); font-size: 12.5px; }
 .field input { background: #0b0d10; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 16px var(--font); min-width: 0; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+#tabs { display: none; }
 #imp { width: 100%; min-height: 76px; margin: 6px 0 0; background: #0b0d10; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 12px/1.5 var(--mono); resize: vertical; }
 details.inner { border: 0; padding: 8px 0 0; }
 details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0; }
@@ -101,6 +102,30 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
   .seg button, .btn { font-size: 14px; padding: 9px 12px; min-height: 40px; }
   input[type=checkbox] { width: 20px; height: 20px; }
   pre#exp { font-size: 12.5px; }
+  /* zkušební rozložení (viz LAYS ve skriptu) */
+  body[data-lay=tabs] #tabs, body[data-lay=sheet] #tabs { display: flex; flex: none; gap: 6px; overflow-x: auto; padding: 8px 12px; background: var(--panel); border-top: 1px solid var(--line); scrollbar-width: none; overscroll-behavior: contain; }
+  #tabs::-webkit-scrollbar { display: none; }
+  #tabs button { flex: none; font: 500 14px var(--font); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 40px; }
+  #tabs button.on { color: var(--accent); border-color: var(--accent); }
+  #tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  body[data-lay=tabs] #stage { order: 1; height: 42%; }
+  body[data-lay=tabs] #tabs { order: 2; }
+  body[data-lay=tabs] #panel { order: 3; border-top: 0; }
+  body[data-lay=sheet] #stage { order: 1; flex: 1; height: auto; min-height: 0; }
+  body[data-lay=sheet] #panel { order: 2; flex: none; height: 43%; }
+  body[data-lay=sheet] #tabs { order: 3; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  body[data-lay=sheet].closed #panel { display: none; }
+  body[data-lay=tabs] #panel > details, body[data-lay=sheet] #panel > details { display: none; border-bottom: 0; padding-top: 6px; }
+  body[data-lay=tabs] #panel > details.cur, body[data-lay=sheet] #panel > details.cur { display: block; }
+  body[data-lay=tabs] #panel > details > summary, body[data-lay=sheet] #panel > details > summary { display: none; }
+  body[data-lay=compact] .row { grid-template-columns: 39% minmax(0, 1fr) 46px; padding: 1px 0; }
+  body[data-lay=compact] .row label { grid-column: 1; font-size: 12.5px; line-height: 1.2; }
+  body[data-lay=compact] .row label .more { display: none; }
+  body[data-lay=compact] .row.over label { color: var(--warn); }
+  body[data-lay=compact] .row.over label::after { content: ""; }
+  body[data-lay=compact] .row input[type=range] { height: 30px; }
+  body[data-lay=compact] summary { padding: 9px 0 5px; }
+  body[data-lay=compact] .sub { margin: 6px 0 0; }
 }
 </style>
 </head>
@@ -119,6 +144,7 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
     </div>
   </section>
   <section id="panel" aria-label="Nastavení"></section>
+  <nav id="tabs" aria-label="Sekce nastavení"></nav>
 </main>
 <script>
 "use strict";
@@ -934,7 +960,7 @@ function buildUI() {
         d.appendChild(r);
       } else {
         const r = document.createElement("div"); r.className = "row"; const id = "s-" + it.k.replace(".", "-");
-        r.innerHTML = '<label for="' + id + '">' + it.l + '</label><input type="range" id="' + id + '" min="' + it.min + '" max="' + it.max + '" step="' + it.step + '"><output for="' + id + '"></output>';
+        r.innerHTML = '<label for="' + id + '">' + it.l.replace(/ (\([^)]*\))$/, ' <span class="more">$1</span>') + '</label><input type="range" id="' + id + '" min="' + it.min + '" max="' + it.max + '" step="' + it.step + '"><output for="' + id + '"></output>';
         const inp = r.querySelector("input"), o = r.querySelector("output");
         inp.addEventListener("input", () => { set(it.k, +inp.value); o.textContent = (+inp.value).toFixed(it.d); changed(!it.view); });
         sliders[it.k] = { inp, o, it }; d.appendChild(r);
@@ -945,7 +971,6 @@ function buildUI() {
   }
   const nw = document.createElement("details");
   nw.innerHTML = "<summary>Co je nového</summary><ul class='news'>" + NEWS.map(([d, t]) => "<li><time>" + d + "</time>" + t + "</li>").join("") + "</ul>";
-  panel.appendChild(nw);
   const ex = document.createElement("details"); ex.open = true;
   ex.innerHTML = '<summary>Tvůj návrh</summary><p class="hint" id="sendhint"></p><ul class="over-list" id="over" hidden></ul><pre id="exp" tabindex="0" aria-label="Hodnoty parametrů"></pre>' +
     '<div id="sendform" hidden><div class="field"><label for="who">Přezdívka (nepovinná)</label><input id="who" type="text" maxlength="40" autocomplete="off"></div>' +
@@ -955,6 +980,8 @@ function buildUI() {
     '<details class="inner"><summary>Načíst návrh, který ti někdo poslal</summary><label for="imp" class="hint">Vlož sem zkopírované hodnoty:</label><textarea id="imp" spellcheck="false" autocomplete="off"></textarea>' +
     '<div class="actions"><button type="button" class="btn" id="load">Načíst do sliderů</button><span id="loaded" role="status" class="hint"></span></div></details>';
   panel.appendChild(ex);
+  panel.appendChild(nw);                                   // novinky až úplně na konci
+  buildTabs();
   let sending = false;
   document.getElementById("send").addEventListener("click", async () => {
     if (!FORM || sending || overLimit().length) return;
@@ -985,6 +1012,46 @@ function buildUI() {
     try { navigator.clipboard.writeText(t.textContent).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   });
   document.getElementById("reset").addEventListener("click", () => { const v = { yaw: P.yaw, pitch: P.pitch }; P = Object.assign(JSON.parse(JSON.stringify(DEF)), v); syncUI(); changed(true); });
+}
+/* Zkušební rozložení pro mobil, volí se kotvou v adrese: #rozlozeni-1 záložky, -2 harmonika, -3 úsporné řádky, -4 lišta dole.
+   Bez kotvy zůstává původní dlouhý seznam. */
+const LAYS = { "rozlozeni-1": "tabs", "rozlozeni-2": "acc", "rozlozeni-3": "compact", "rozlozeni-4": "sheet" };
+const SHORT = { "Výraz (jen na zkoušku)": "Výraz", "Tvůj návrh": "Návrh", "Co je nového": "Novinky" };
+let curTab = 3;
+const groups = () => [...panel.querySelectorAll(":scope > details")];
+function buildTabs() {
+  const nav = document.getElementById("tabs");
+  groups().forEach((d, i) => {
+    const t = d.querySelector("summary").textContent, b = document.createElement("button");
+    b.type = "button"; b.textContent = SHORT[t] || t;
+    b.addEventListener("click", () => {
+      const sheet = document.body.dataset.lay === "sheet";
+      if (sheet && i === curTab && !document.body.classList.contains("closed")) document.body.classList.add("closed");
+      else { document.body.classList.remove("closed"); showTab(i); }
+      changed(false);
+    });
+    nav.appendChild(b);
+    d.addEventListener("toggle", () => {
+      if (document.body.dataset.lay !== "acc" || !d.open) return;
+      for (const o of groups()) if (o !== d) o.open = false;
+      d.scrollIntoView({ block: "start" });
+    });
+  });
+  window.addEventListener("hashchange", applyLayout);
+  applyLayout();
+}
+function showTab(i) {
+  curTab = i;
+  groups().forEach((d, k) => d.classList.toggle("cur", k === i));
+  [...document.getElementById("tabs").children].forEach((b, k) => { b.classList.toggle("on", k === i); if (k === i) b.scrollIntoView({ block: "nearest", inline: "center" }); });
+  panel.scrollTop = 0;
+}
+function applyLayout(name) {                                // name = vynucené rozložení (na zkoušku), jinak podle kotvy v adrese
+  const lay = typeof name === "string" ? name : NARROW ? (LAYS[location.hash.slice(1)] || "") : "";
+  document.body.dataset.lay = lay; document.body.classList.remove("closed");
+  if (lay === "tabs" || lay === "sheet") { for (const d of groups()) d.open = true; showTab(curTab); }
+  else if (lay === "acc") for (const d of groups()) d.open = false;
+  changed(false);
 }
 function pick(seg, val) {
   if (seg === "view") { P.yaw = val[0]; P.pitch = val[1]; syncUI(); changed(false); return; }
