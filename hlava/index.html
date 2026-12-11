@@ -638,7 +638,8 @@ function eyeParts(M, st, s) {
 const TELO = { ramena: 1, hrud: 1, svaly: 0, pas: 1, boky: 1, ruce: 1, nohy: 1, trup: 1, vyska: 1 };   // násobky základní postavy, jen svaly jsou míra −0,5 … 1
 const TYPY_TELA = { vojta: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95, nohy: 1.16, trup: 0.94, ruce: 0.96, vyska: 1.07 }, zaklad: {}, atlet: { ramena: 1.12, hrud: 1.10, svaly: 0.35, pas: 0.95 }, svalovec: { ramena: 1.24, hrud: 1.24, svaly: 0.85, pas: 1.02, boky: 1.04 },
   dlouhan: { ramena: 0.97, hrud: 0.96, svaly: -0.25, nohy: 1.10, ruce: 1.07, trup: 0.97 }, podsadity: { ramena: 1.10, hrud: 1.16, svaly: 0.3, pas: 1.16, boky: 1.10, nohy: 0.92, ruce: 0.95 } };
-const BARVY = { kosile: "#A9C6EA", kosile_sv: "#C9DCF4", kosile_tm: "#84A5D2", kuze: SKIN, kuze_tm: SKIN_SH, kalhoty: "#55637A", bota: "#8A5A38", bota_lem: "#6B4429", podrazka: "#2B2724", pasek: "#3B2B20", prezka: "#C9D3DE" };
+const BARVY = { kosile: "#A9C6EA", kosile_sv: "#C9DCF4", kosile_tm: "#84A5D2", kuze: SKIN, kuze_tm: SKIN_SH, kalhoty: "#55637A", bota: "#8A5A38", bota_lem: "#6B4429", podrazka: "#2B2724", mezipodrazka: "#6F665C", spicka_guma: "#3A332D", tkanicky: "#E9E2D4", pasek: "#3B2B20", prezka: "#C9D3DE" };
+const BOTA_K = 0.9;                                         // velikost bot (postava.py bota_k)
 const TY0 = [-8.0, -6.9, -5.6, -4.4, -3.0, -2.38, -1.95, -1.70], TRX0 = [1.42, 1.33, 1.40, 1.46, 1.46, 1.56, 1.20, 0.62], TRZ0 = [0.84, 0.78, 0.84, 0.84, 0.80, 0.68, 0.62, 0.58];   // řezy trupu odspodu
 function typTela(t) {                                       // nic | jméno typu | slovník | JSON (i celý návrh s klíčem "telo") → úplný slovník TELO
   if (t == null) return { ...TELO, ...TYPY_TELA.vojta };       // výchozí postava = Vojtův výběr
@@ -724,16 +725,25 @@ function nalep(pts0, front, off) {                          // mnohoúhelník č
   }
   return out;
 }
-function stavBotu(k) {                                      // spodek pohorky v soustavě kotníku (y nahoru, z ke špičce) → [podrážka, svršek]
+function stavBotu(k) {                                      // spodek pohorky v soustavě kotníku (y nahoru, z ke špičce) → [[trojúhelníky, barva], …] (postava.py _bota_pohorka)
   const half = [[0, -0.70], [0.33, -0.64], [0.49, -0.34], [0.56, 0.55], [0.60, 1.30], [0.50, 1.85], [0.24, 2.12]];   // pata jen kousek za holení
-  const O = [...half, [0, 2.20], ...half.slice(1).reverse().map(([x, z]) => [-x, z])], kb = 0.9;      // obrys podrážky dokola (pata → špička → pata)
-  const lvl = (y, sx = 1, sz = 1, cz = 0.6) => O.map(p => [p[0] * sx, y, cz + (p[1] - cz) * sz]), t = O.map(p => clamp((p[1] - 0.3) / 1.9, 0, 1));
-  const r2 = lvl(-kb + 0.32, 0.94, 0.97);
-  const r3 = O.map((p, i) => [p[0] * 0.90, -0.08 - 0.30 * t[i], p[1] > 0.9 ? 0.9 + (p[1] - 0.9) * 0.74 : p[1] * 0.97]);
-  const r4 = O.map((p, i) => [p[0] * (0.86 - 0.30 * t[i]), 0.24 - 0.16 * t[i], p[1] > 0.5 ? 0.5 + (p[1] - 0.5) * 0.16 : p[1] * 0.93]);
-  const r5 = O.map(p => { const a = Math.atan2(p[0], p[1] + 0.1); return [0.44 * Math.sin(a), 0.34, -0.12 + 0.52 * Math.cos(a)]; });
-  const sc = T => T.map(q => q.map(p => [p[0] * (1.14 * k), p[1] * (1.0 * k), p[2] * (1.12 * k)]));
-  return [sc(plast([lvl(-kb, 0.94, 0.96), lvl(-kb + 0.32)], true, null)), sc(plast([r2, r3, r4, r5], null, true))];
+  const O = [...half, [0, 2.20], ...half.slice(1).reverse().map(([x, z]) => [-x, z])], K = 0.9;       // obrys podrážky dokola (pata → špička → pata)
+  const rez = (P, y, sx = 1, sz = 1, cz = 0.6) => P.map(p => [p[0] * sx, y, cz + (p[1] - cz) * sz]);
+  const pata = O.map(p => [p[0], Math.min(p[1], 0.12)]), predek = O.map(p => [p[0], Math.max(p[1], 0.50)]), spic = O.map(p => [p[0], Math.max(p[1], 1.50)]);
+  const t = O.map(p => clamp((p[1] - 0.3) / 1.9, 0, 1));
+  const R3 = O.map((p, i) => [p[0] * 0.93, 0.02 - 0.22 * t[i], p[1] > 0.9 ? 0.9 + (p[1] - 0.9) * 0.82 : p[1] * 0.98]);
+  const R4 = O.map((p, i) => [p[0] * (0.86 - 0.28 * t[i]), 0.36 - 0.12 * t[i], p[1] > 0.5 ? 0.5 + (p[1] - 0.5) * 0.24 : p[1] * 0.94]);
+  const R5 = O.map(p => { const a = Math.atan2(p[0], p[1] + 0.1); return [0.46 * Math.sin(a), 0.46, -0.12 + 0.55 * Math.cos(a)]; });
+  const rect = (y, x0, x1, z0, z1) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
+  const kusy = [[plast([rez(pata, -K, 0.97), rez(pata, -K + 0.24)], true, true), "podrazka"],            // podpatek
+    [plast([rez(predek, -K, 0.97, 0.98), rez(predek, -K + 0.24)], true, true), "podrazka"],              // přední vzorek
+    [plast([rez(O, -K + 0.22, 1.03, 1.02), rez(O, -K + 0.52, 1.03, 1.02)], true, true), "mezipodrazka"],
+    [plast([rez(O, -K + 0.52, 0.96, 0.98), R3, R4, R5], null, true), "bota"]];
+  for (const [z, y, w] of [[0.55, 0.40, 0.30], [0.80, 0.29, 0.31], [1.05, 0.18, 0.33], [1.30, 0.08, 0.35]])   // tkaničky přes nárt
+    kusy.push([plast([rect(y - 0.01, -w, w, z - 0.05, z + 0.05), rect(y + 0.07, -w, w, z - 0.05, z + 0.05)], true, true), "tkanicky"]);
+  kusy.push([plast([rez(spic, -K + 0.50, 1, 1), spic.map(p => [p[0] * 0.95, -0.12, 0.9 + (p[1] - 0.9) * 0.84])], true, true), "spicka_guma"]);   // gumová špička
+  const sx = 1.20 * BOTA_K * k, sz = 1.18 * BOTA_K * k;
+  return kusy.map(([T, c]) => [T.map(q => q.map(p => [p[0] * sx, p[1] * k, p[2] * sz])), c]);
 }
 function stavRuku(s, k) {                                   // uvolněná ruka v soustavě zápěstí (prsty −y, dlaň −x, palec +z); s = −1 pravá (zrcadlově)
   const rect = (y, x0, x1, z0, z1) => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
@@ -781,12 +791,13 @@ function buildBody(T) {
     const H = [sg * KYCEL[0], KYCEL[1], 0], [K, Aa] = ik3(H, [sg * KYCEL[0], m.ZEM + m.KOTNIK, 0], m.L1, m.L2, [sg * 0.10, 0, 1]), d = nrm(sub(K, Aa));   // d = osa holeně
     const po = f => add(Aa, mul(mul(d, f), k)), posun = tris => tris.map(q => q.map(p => add(p, Aa)));
     dil("nohy", trubka(H, K, R.stehno, 8, lat, 0.5, 0.5), b.kalhoty);
-    dil("nohy", trubka(K, po(0.55), R.berec, 8, lat, 0.5), b.kalhoty);
-    dil("nohy", valec(po(-0.12), po(0.80), 0.60 * k, 0.61 * k, 8, lat), b.bota);                    // límec boty jde s holení
-    dil("nohy", valec(po(0.76), po(1.10), 0.66 * k, 0.66 * k, 8, lat, 0, 0), b.bota_lem);
-    dil("nohy", koule(Aa, 0.62 * k), b.bota);                                                       // kotník: kryje spoj límce a spodku boty
-    dil("nohy", posun(bota[0]), b.podrazka);
-    dil("nohy", posun(bota[1]), b.bota);
+    const bs = k * Math.sqrt(BOTA_K), vp = nrm(cross(lat, d)), bk = nrm(cross(d, vp));
+    dil("nohy", trubka(K, po(0.9), R.berec, 8, lat, 0.5), b.kalhoty);
+    dil("nohy", valec(po(-0.12), po(1.25), 0.62 * bs, 0.64 * bs, 8, lat), b.bota);                  // límec boty jde s holení
+    dil("nohy", valec(po(1.18), po(1.58), 0.72 * bs, 0.72 * bs, 8, lat, 0, 0), b.bota_lem);
+    dil("nohy", koule(Aa, 0.64 * bs), b.bota);                                                      // kotník: kryje spoj límce a spodku boty
+    for (let j = 0; j < 2; j++) { const c = add(po(0.34 + 0.36 * j), mul(vp, 0.62 * bs * 0.97)); dil("nohy", valec(sub(c, mul(bk, 0.27 * bs)), add(c, mul(bk, 0.27 * bs)), 0.05 * k, 0.05 * k, 4, d, 0, 0), b.tkanicky); }   // tkaničky na límci
+    for (const [T, c] of bota) dil("nohy", posun(T), b[c]);
     const Sh = [m.RAMENO[0] * sg, m.RAMENO[1], m.RAMENO[2]], a1 = sg * abd, a2 = sg * abd * 0.5;
     const d1 = [Math.sin(a1), -Math.cos(a1), 0], d2 = [Math.sin(a2) * c10, -Math.cos(a2) * c10, s10];   // směr paže a předloktí (Rz · Rx · dolů)
     const E = add(Sh, mul(d1, m.A1)), W = add(E, mul(d2, m.A2)), dd = nrm(sub(W, E)), cuff = lerp3(E, W, 0.42);
@@ -1147,6 +1158,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Tělo: místo hladkých bot má postava pohorky s podrážkou, gumovou špičkou a tkaničkami."],
   ["11. 12. 2026", "Tělo: boty mají kratší patu, už nevyčnívá daleko za nohu."],
   ["11. 12. 2026", "Hlava: plošky nad vnějším koutkem oka a na boku obličeje jsou rozdělené méně pravidelně (z profilu už nejsou vidět rovné čáry) a lícní kosti jsou méně výrazné. Nový slider Dělení plošek na boku obličeje v sekci Polygony."],
   ["11. 12. 2026", "Tělo: slider Šířka ramen teď táhne s sebou i vršek hrudi, takže se paže při širokých ramenou neoddělují od trupu."],
