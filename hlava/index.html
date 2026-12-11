@@ -406,10 +406,29 @@ function buildHair(P) {
 }
 const hairSegs = n => n <= 8 ? 5 : n <= 20 ? 6 : 7;
 
+function bokRings(R0, bok) {                                // bok obličeje s méně pravidelnými ploškami (avatar.py _bok_rings)
+  const R = R0.map(r => r.map(p => p.slice()));
+  const c2 = R[2][2], d2 = R[2][3], c3 = R[3][2], d3 = R[3][3], c4 = R[4][2], d4 = R[4][3];
+  R[3][3] = add(d3, [0, 0.09, 0]); R[4][3] = add(d4, [0, 0.06, 0]);                      // hrana oblouku ke spánku stoupá, spodní se k ní sbíhá
+  const nove = { 2: add(lerp3(c2, d2, 0.55), [0.02, 0.04, 0.02]), 3: add(lerp3(c3, d3, 0.62), [0.045, 0.055, 0.03]), 4: add(lerp3(c4, d4, 0.60), [0.03, -0.045, 0]) };   // rozdělená ploška nad okem, roh očnice
+  if (bok >= 2) {
+    const [ven, skok] = bok === 2 ? [0.035, 0.045] : [0.06, 0.07];
+    for (const [i, sg] of [[5, 1], [6, -1], [7, 1], [8, -1]]) {
+      const c = R[i][2], d = R[i][3], e = R[i][4], t = sub(d, c), s = -t[2] >= 0 ? 1 : -1;
+      let n = [-t[2] * s, 0, t[0] * s]; n = mul(n, 1 / Math.max(Math.hypot(n[0], n[1], n[2]), 1e-9));
+      nove[i] = add(add(lerp3(c, d, 0.5), mul(n, ven * (i === 6 ? 0.4 : 1))), [0, sg * skok * 0.6, 0]);   // zaoblený přechod tvář → bok (lícní kost jen málo)
+      R[i].splice(4, 0, add(lerp3(d, e, 0.5), [0, -sg * skok, 0]));                        // bok: řada střídavě výš / níž
+    }
+    const d = R[4][3], e = R[4][4];
+    R[4].splice(4, 0, add(lerp3(d, e, 0.5), [0, 0.03, 0]));
+  }
+  for (const i in nove) R[i].splice(3, 0, nove[i]);
+  return R;
+}
 function buildModel(P) {
   let R = chadRings(P.chad - 2, P);
   const det = DETAIL[P.detail];
-  if (det.rings) R = det.rings.map(i => det.st.map(j => R[i][j])); else R = jawRings(R, P.jaw);
+  if (det.rings) R = det.rings.map(i => det.st.map(j => R[i][j])); else { R = jawRings(R, P.jaw); if (P.bok) R = bokRings(R, P.bok); }
   let { V, F, n0 } = loftHalf(R);
   const top = V.length, nl = 2 * (R[R.length - 1].length - 1), mean = [0, 0, 0];
   for (let i = top - nl; i < top; i++) for (let k = 0; k < 3; k++) mean[k] += V[i][k] / nl;
@@ -1046,7 +1065,7 @@ function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
 }
 
 /* ═════════ Ovládání ═════════ */
-const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.055, -0.095, 0, 0, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], brow: [0.335, 1], detail: 3, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
+const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.075, -0.12, 0, 0.03, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], brow: [0.335, 1], detail: 3, bok: 2, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
   yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO, ...TYPY_TELA.vojta } };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
@@ -1119,6 +1138,7 @@ const GROUPS = [
     { k: "browShape.4", l: "Délka obočí", min: 0.75, max: 1.15, step: 0.01, d: 2 } ] },
   { t: "Polygony", tab: "hlava", items: [
     { k: "detail", l: "Hustota sítě hlavy (1 nejhrubší, 3 ruční síť, 5 nejjemnější)", min: 1, max: 5, step: 1, d: 0 },
+    { k: "bok", l: "Dělení plošek na boku obličeje (0 původní pravidelné řady … 3 nejvíc rozbité)", min: 0, max: 3, step: 1, d: 0 },
     { k: "smooth", l: "Vyhlazení zjemněné sítě (jen úrovně 4 a 5)", min: 0, max: 1, step: 0.01, d: 2 },
     { k: "edge", l: "Viditelnost hran", min: 0, max: 0.5, step: 0.01, d: 2 } ],
     hint: "Úrovně 1 a 2 nepoužívají zjemněnou čelist, její slidery se u nich neprojeví." },
@@ -1127,6 +1147,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Hlava: plošky nad vnějším koutkem oka a na boku obličeje jsou rozdělené méně pravidelně (z profilu už nejsou vidět rovné čáry) a lícní kosti jsou méně výrazné. Nový slider Dělení plošek na boku obličeje v sekci Polygony."],
   ["11. 12. 2026", "Tělo: slider Šířka ramen teď táhne s sebou i vršek hrudi, takže se paže při širokých ramenou neoddělují od trupu."],
   ["11. 12. 2026", "Tělo: výchozí postava má proti hlavě o něco větší tělo (6,5 hlavy) a delší nohy."],
   ["11. 12. 2026", "Tělo: košile je teď zastrčená v kalhotách a přibyl pásek s přezkou."],
@@ -1291,6 +1312,7 @@ function importText(text) {
   if ([1, 2, 3, 4, 5].includes(o.eyes)) N.eyes = o.eyes;
   if ([1, 2].includes(o.brows)) N.brows = o.brows;
   if ([1, 2, 3, 4, 5].includes(o.detail)) N.detail = o.detail;
+  if ([0, 1, 2, 3].includes(o.bok)) N.bok = o.bok;
   N.telo = typTela(null);                                   // typ těla: jen známé klíče, chybí-li, výchozí
   if (o.telo && typeof o.telo === "object" && !Array.isArray(o.telo)) { let ok = 0; for (const k in TELO) { const v = num("telo." + k, o.telo[k]); if (v !== null) { N.telo[k] = v; ok++; } } if (ok) hit += 3; }
   if (hit < 3) return false;
@@ -1314,7 +1336,7 @@ function updateSend() {
 function exportObj() {
   const r = (v, n = 3) => +(+v).toFixed(n);
   const o = { hair: P.hairMode ? [Math.round(P.hair[0]), Math.round(P.hair[1]), r(P.hair[2]), Math.round(P.hair[3]), r(P.hair[4]), r(P.hair[5]), r(P.hair[6]), r(P.hair[7])] : 0, hair_shape: P.hairShape.map(v => r(v)), eyes: P.eyes, eye_k: r(P.eyeK),
-    brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), orbit: P.orbit.map(v => r(v)), detail: P.detail, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
+    brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), orbit: P.orbit.map(v => r(v)), detail: P.detail, bok: P.bok, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
   o.telo = {}; for (const k in TELO) o.telo[k] = r(P.telo[k]);
   return o;
 }
