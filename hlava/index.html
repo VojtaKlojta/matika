@@ -35,7 +35,15 @@ body { background: var(--bg); color: var(--ink); font: 14px/1.4 var(--font); dis
 header { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px 8px; border-bottom: 1px solid var(--line); flex: none; }
 header h1 { font-size: 16px; font-weight: 600; margin: 0; }
 header p { margin: 0; color: var(--muted); font-size: 12.5px; }
-#mine { margin-left: auto; align-self: center; text-decoration: none; padding: 4px 10px; min-height: 0; font-size: 13px; }
+#help, #mine { align-self: center; text-decoration: none; padding: 4px 10px; min-height: 0; font-size: 13px; }
+#help { margin-left: auto; }
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 20px 20px 16px; width: min(430px, calc(100vw - 32px)); font: 15px/1.45 var(--font); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+dialog h2 { margin: 0 0 8px; font-size: 19px; text-wrap: balance; }
+dialog p { margin: 0 0 12px; }
+dialog ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 7px; }
+dialog .hint { font-size: 13px; }
+dialog .btn { width: 100%; min-height: 46px; font-size: 15px; }
 #mine[hidden] { display: none; }
 main { flex: 1; min-height: 0; display: flex; }
 #stage { flex: 1.25; min-width: 0; display: flex; flex-direction: column; background: #000; }
@@ -100,6 +108,7 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
 <header>
   <h1>Ladění 3D hlavy</h1>
   <p>Rozpracovaný 3D model do animovaných videí. Hlavu otočíš tažením, slidery mění tvar.</p>
+  <button type="button" class="btn" id="help">Jak na to</button>
   <a class="btn" id="mine" href="https://claude.ai/artifact/8MMwKcky2TLsmiYC17kxbc" target="_blank" rel="noopener" hidden>Návrhy</a>
 </header>
 <main>
@@ -108,6 +117,17 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
   </section>
   <section id="panel" aria-label="Nastavení"></section>
 </main>
+<dialog id="guide" aria-labelledby="guide-h">
+  <h2 id="guide-h">Pomoz mi doladit 3D Vojtu</h2>
+  <p>Tohle je rozpracovaný 3D model mojí hlavy do animovaných videí. Zkus najít podobu, která ti přijde nejlepší.</p>
+  <ol>
+    <li><b>Otáčej.</b> Hlavu otočíš tažením prstem nebo myší.</li>
+    <li><b>Laď.</b> Pod hlavou (na počítači vpravo) jsou sekce jako Čelist, Nos nebo Vlasy. Jednu si otevři a hýbej slidery.</li>
+    <li><b>Pošli.</b> Až se ti hlava bude líbit, otevři dole sekci Tvůj návrh, napiš přezdívku a dej Odeslat návrh.</li>
+  </ol>
+  <p class="hint">Přezdívku chci jen proto, abych zhruba věděl, kdo co poslal. Kromě ní a nastavení sliderů se neposílá nic. Poslat jde nejvýš tři návrhy, tak vyber ty nejlepší.</p>
+  <form method="dialog"><button class="btn primary">Jdu na to</button></form>
+</dialog>
 <script>
 "use strict";
 /* ═════════ Model: přepis Poly3D z avatar.py (stejná data, stejné vzorce, stejný generátor náhody) ═════════ */
@@ -861,6 +881,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["11. 12. 2026", "Při první návštěvě se ukáže krátký návod (kdykoli ho otevřeš tlačítkem Jak na to). K návrhu je potřeba přezdívka a z jednoho zařízení jdou poslat nejvýš tři návrhy."],
   ["11. 12. 2026", "Návrh už nemá žádné meze: poslat jde jakékoli nastavení sliderů."],
   ["11. 12. 2026", "Na telefonu jsou sekce sbalené a otevřená je vždy jen jedna, takže se tolik neroluje. Tři malé pohledy pod hlavou jsou pryč, pevné pohledy zůstaly v sekci Pohled."],
   ["11. 12. 2026", "Obočí má slidery tvaru: kde začíná ocas, jak je tlustý, oblouk, sklon a délka (sekce Oči a obočí)."],
@@ -881,6 +902,12 @@ const NEWS = [
    null = jen kopírování. Odpovědi padají do tabulky formuláře; přehnané hodnoty se tam filtrují znovu (avatar.py, navrh_problemy). */
 const FORM = { url: "https://docs.google.com/forms/d/e/1FAIpQLScr-savjplqt7ZYyo30QoDJf9i0lClIFRVrH6iZIX6PriAF3Q/formResponse", navrh: "entry.782571816", jmeno: "entry.1565508596", pozn: "entry.1162431528" };
 const get = k => { const [a, i] = k.split("."); return i === undefined ? P[a] : P[a][+i]; };
+const set = (k, v) => { const [a, i] = k.split("."); if (i === undefined) P[a] = v; else P[a][+i] = v; };
+const panel = document.getElementById("panel"), big = document.getElementById("big"), cv = document.getElementById("cv"), hud = document.getElementById("hud");
+const sliders = {};
+const NARROW = window.matchMedia("(max-width: 760px)").matches;
+let model = null, dirty = { geo: true, view: true }, raf = 0;
+
 function buildUI() {
   for (const g of GROUPS) {
     const d = document.createElement("details"); if (g.open && !(NARROW && g.t === "Pohled")) d.open = true;
@@ -912,7 +939,7 @@ function buildUI() {
   nw.innerHTML = "<summary>Co je nového</summary><ul class='news'>" + NEWS.map(([d, t]) => "<li><time>" + d + "</time>" + t + "</li>").join("") + "</ul>";
   const ex = document.createElement("details"); ex.open = true;
   ex.innerHTML = '<summary>Tvůj návrh</summary><p class="hint" id="sendhint"></p><pre id="exp" tabindex="0" aria-label="Hodnoty parametrů"></pre>' +
-    '<div id="sendform" hidden><div class="field"><label for="who">Přezdívka (nepovinná)</label><input id="who" type="text" maxlength="40" autocomplete="off"></div>' +
+    '<div id="sendform" hidden><div class="field"><label for="who">Přezdívka (jen abych zhruba věděl, kdo návrh poslal)</label><input id="who" type="text" maxlength="40" autocomplete="nickname" required></div>' +
     '<div class="field"><label for="note">Poznámka (nepovinná)</label><input id="note" type="text" maxlength="200" autocomplete="off"></div></div>' +
     '<div class="actions"><button type="button" class="btn primary" id="send" hidden>Odeslat návrh</button><button type="button" class="btn" id="copy">Zkopírovat návrh</button>' +
     '<button type="button" class="btn" id="reset">Výchozí hodnoty</button><span id="copied" role="status"></span></div>' +
@@ -924,20 +951,21 @@ function buildUI() {
   let sending = false;
   document.getElementById("send").addEventListener("click", async () => {
     if (!FORM || sending) return;
-    const st = document.getElementById("copied"), body = JSON.stringify(exportObj());
-    let last = null; try { last = JSON.parse(localStorage.getItem("hlava3d-sent") || "null"); } catch (e) {}
-    if (last && last.body === body) { st.textContent = "Tenhle návrh už jsi poslal."; return; }
-    if (last && Date.now() - last.t < 30000) { st.textContent = "Chvilku počkej, další návrh jde poslat za půl minuty."; return; }
+    const st = document.getElementById("copied"), body = JSON.stringify(exportObj()), who = document.getElementById("who"), name = who.value.trim().slice(0, 40), last = sentInfo();
+    if (!MINE && last.n >= CAP) { st.textContent = "Tři návrhy už jsi poslal, víc jich poslat nejde."; return; }
+    if (name.length < 2) { st.textContent = "Napiš přezdívku, ať zhruba vím, kdo návrh poslal."; who.focus(); return; }
+    if (last.body === body) { st.textContent = "Tenhle návrh už jsi poslal."; return; }
+    if (Date.now() - last.t < 30000) { st.textContent = "Chvilku počkej, další návrh jde poslat za půl minuty."; return; }
     sending = true; st.textContent = "Odesílám…";
     const fd = new URLSearchParams(); fd.set(FORM.navrh, body);
-    if (FORM.jmeno) fd.set(FORM.jmeno, document.getElementById("who").value.trim().slice(0, 40));
+    if (FORM.jmeno) fd.set(FORM.jmeno, name);
     if (FORM.pozn) fd.set(FORM.pozn, document.getElementById("note").value.trim().slice(0, 200));
     try {
       await fetch(FORM.url, { method: "POST", mode: "no-cors", body: fd });
       st.textContent = "Odesláno, díky!";
-      try { localStorage.setItem("hlava3d-sent", JSON.stringify({ body, t: Date.now() })); } catch (e) {}
+      try { localStorage.setItem("hlava3d-sent", JSON.stringify({ body, t: Date.now(), n: last.n + 1 })); } catch (e) {}
     } catch (e) { st.textContent = "Nepodařilo se odeslat. Zkus to znovu, nebo návrh zkopíruj."; }
-    sending = false;
+    sending = false; updateSend();
   });
   document.getElementById("load").addEventListener("click", () => {
     const ok = importText(document.getElementById("imp").value);
@@ -994,11 +1022,20 @@ function importText(text) {
   if (hit < 3) return false;
   P = N; return true;
 }
+/* Strop návrhů: nejvýš CAP odeslání z jednoho zařízení (počítá se v prohlížeči; autor se značkou #moje strop nemá). */
+const CAP = 3;
+function sentInfo() {
+  let o = null; try { o = JSON.parse(localStorage.getItem("hlava3d-sent") || "null"); } catch (e) {}
+  return { body: o && o.body || "", t: o && +o.t || 0, n: o ? Math.max(+o.n || 1, 1) : 0 };
+}
 function updateSend() {
-  document.getElementById("send").hidden = !FORM;
-  document.getElementById("sendform").hidden = !FORM;
-  document.getElementById("sendhint").textContent = FORM ? "Líbí se ti jiná varianta? Pošli ji autorovi jedním klikem. Posílají se jen hodnoty níž a to, co sám napíšeš." :
-    "Líbí se ti jiná varianta? Zkopíruj návrh a pošli ho autorovi, dá se přenést do animací jedna k jedné.";
+  const left = MINE ? CAP : Math.max(CAP - sentInfo().n, 0), send = document.getElementById("send");
+  send.hidden = !FORM; send.disabled = left === 0;
+  document.getElementById("sendform").hidden = !FORM || left === 0;
+  document.getElementById("sendhint").textContent = !FORM ? "Líbí se ti jiná varianta? Zkopíruj návrh a pošli ho autorovi, dá se přenést do animací jedna k jedné." :
+    left === 0 ? "Díky! Tři návrhy už jsi poslal, víc jich z jednoho zařízení poslat nejde." :
+    "Líbí se ti jiná varianta? Napiš přezdívku a pošli mi ji jedním klikem. Posílá se jen nastavení níž a to, co sám napíšeš. " +
+    (left === CAP ? "Poslat můžeš nejvýš tři návrhy." : left === 1 ? "Zbývá ti poslední návrh." : "Zbývají ti ještě " + left + " návrhy.");
 }
 function exportObj() {
   const r = (v, n = 3) => +(+v).toFixed(n);
@@ -1039,7 +1076,19 @@ try {
   if (/^#(moje|cizi)$/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   document.getElementById("mine").hidden = localStorage.getItem("hlava3d-moje") !== "1";
 } catch (e) {}
+const MINE = !document.getElementById("mine").hidden;
 buildUI(); syncUI(); changed(true);
+/* Návod: sám se ukáže jen při první návštěvě, pak je pod tlačítkem „Jak na to". */
+{
+  const guide = document.getElementById("guide");
+  if (guide.showModal) {
+    document.getElementById("help").addEventListener("click", () => guide.showModal());
+    guide.addEventListener("click", e => { if (e.target === guide) guide.close(); });
+    guide.addEventListener("close", () => { try { localStorage.setItem("hlava3d-navod", "1"); } catch (e) {} });
+    let seen = false; try { seen = localStorage.getItem("hlava3d-navod") === "1"; } catch (e) {}
+    if (!seen) guide.showModal();
+  } else document.getElementById("help").hidden = true;
+}
 </script>
 </body>
 </html>
