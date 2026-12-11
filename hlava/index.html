@@ -1343,7 +1343,7 @@ function updateSend() {
   document.getElementById("sendform").hidden = !FORM || left === 0;
   document.getElementById("sendhint").textContent = !FORM ? "Líbí se ti jiná varianta? Zkopíruj návrh a pošli ho autorovi, dá se přenést do animací jedna k jedné." :
     left === 0 ? "Díky! Tři návrhy už jsi poslal, víc jich z jednoho zařízení poslat nejde." :
-    "Líbí se ti jiná varianta? Napiš přezdívku a pošli mi ji jedním klikem. Posílá se jen nastavení níž a to, co sám napíšeš. " +
+    "Líbí se ti jiná varianta? Napiš přezdívku a pošli mi ji jedním klikem. Posílá se nastavení hlavy i těla (výpis níž) a to, co sám napíšeš. " +
     (left === CAP ? "Poslat můžeš nejvýš tři návrhy." : left === 1 ? "Zbývá ti poslední návrh." : "Zbývají ti ještě " + left + " návrhy.");
 }
 function exportObj() {
