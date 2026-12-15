@@ -195,6 +195,10 @@ const HAIR_RIDGE = [-0.03, 0.07, -0.05, 0.06, -0.02, 0.0];
 const DETAIL = { 1: { rings: [0, 1, 3, 5, 6, 8, 10, 12], st: [0, 2, 4, 6], nsub: 0 }, 2: { rings: [0, 1, 3, 4, 5, 6, 8, 9, 10, 11, 12], st: [0, 2, 3, 4, 6], nsub: 0 },
   3: { nsub: 0 }, 4: { nsub: 1 }, 5: { nsub: 2 } };
 const JAWS = { 1: [0, 0, 0, 0.10, 1.0, 0.09, 0], 2: [0, 0, 0, 0.42, 0, 0.10, 0], 3: [0, 0, 0, 0.46, 0.55, 0.15, 0.01], 4: [0.06, -0.16, -0.10, 0.16, 0.8, 0.10, 0], 5: [-0.06, 0, 0, 0.30, 0.5, 0.10, 0.11] };
+/* 3D rty (lipShape): výška horního rtu, výška dolního, vystoupení horního, vystoupení dolního, hloubka zářezu horního rtu,
+   počet úseků po délce (4 / 6 / 8), barva (0 bledá … 1 výrazná). LIPS3D = předvolby z katalogu (2 je výchozí). */
+const LIPS3D = { 1: [0.045, 0.075, 0.030, 0.045, 0.25, 6, 0.5], 2: [0.065, 0.105, 0.045, 0.062, 0.32, 6, 0.5], 3: [0.090, 0.135, 0.065, 0.085, 0.38, 6, 0.5], 4: [0.060, 0.100, 0.055, 0.070, 0.0, 4, 0.5], 5: [0.0, 0.100, 0.0, 0.060, 0.0, 6, 0.5] };
+const LIP_U = { 4: [0.5], 6: [0.30, 0.66], 8: [0.30, 0.55, 0.80] }, LIP_PALE = "#E6B7A8", LIP_VIVID = "#C2776C";
 const NOSES = { 1: [0, 0, 1.80, -0.44, -0.585, 0.25, 0], 2: [0.05, 0.07, 1.80, -0.44, -0.585, 0.25, 0], 3: [0.045, 0.06, 1.84, -0.50, -0.62, 0.24, 0], 4: [0.06, 0.09, 1.74, -0.40, -0.56, 0.29, 0], 5: [0.05, 0.065, 1.82, -0.46, -0.59, 0.25, 0.05] };
 
 function orient(V, F, c) {
@@ -519,20 +523,56 @@ function faceDecals(P, st) {                                // obočí, dolní r
   /* rty: lips = [velikost ×, plnost ×]; velikost zvětšuje rty do šířky i výšky, plnost jen do výšky, od plnosti nad 1
      přibývá horní ret se zářezem; [1, 1] = původní tvar */
   const my = MOUTH_Y, m = st.mouth, ls = P.lips[0], lf = P.lips[1], t = ls * lf, tb = ls * (1 + 0.3 * (lf - 1));
-  S.push([[[-0.20 * ls, my - 0.01 - 0.5 * m], [0.20 * ls, my - 0.01 - 0.5 * m], [0.13 * ls, my - 0.01 - 0.105 * t - 0.56 * m], [-0.13 * ls, my - 0.01 - 0.105 * t - 0.56 * m]], "#E3A99C"]);
+  const body = P.lips3d;                                     // 3D rty: nálepkou zůstává jen linie úst a vnitřek pusy
+  if (!body) S.push([[[-0.20 * ls, my - 0.01 - 0.5 * m], [0.20 * ls, my - 0.01 - 0.5 * m], [0.13 * ls, my - 0.01 - 0.105 * t - 0.56 * m], [-0.13 * ls, my - 0.01 - 0.105 * t - 0.56 * m]], "#E3A99C"]);
   const opn = clamp(m, 0, 1), sm = st.smile, w = 0.33 * ls * (1 + 0.18 * Math.max(sm, 0) - 0.12 * opn * (1 - Math.max(sm, 0)));
   const lift = 0.10 * sm, a = [-w, my + lift], b = [w, my + lift];
-  const top = qbez(a, [0, my - 0.10 * sm + 0.05 * opn], b, 5), bot = qbez(a, [0, my - 0.16 * sm - 0.62 * opn * (1 + 0.15 * sm)], b, 5);
+  let top = qbez(a, [0, my - 0.10 * sm + 0.05 * opn], b, 5), bot = qbez(a, [0, my - 0.16 * sm - 0.62 * opn * (1 + 0.15 * sm)], b, 5);
   const hu = 0.085 * ls * (lf - 1);
-  if (hu > 1e-9) { const kk = [0, 1, 0.72, 1, 0], up = top.map((p, i) => [p[0], p[1] + hu * kk[i]]); S.push([[...top, ...up.reverse().slice(1, -1)], "#D99C8F"]); }   // horní ret
-  if (opn < 0.06) { S.push([bandPts(top, 0.045 * tb, 0.03 * tb), LIP]); return S; }
+  if (hu > 1e-9 && !body) { const kk = [0, 1, 0.72, 1, 0], up = top.map((p, i) => [p[0], p[1] + hu * kk[i]]); S.push([[...top, ...up.reverse().slice(1, -1)], "#D99C8F"]); }   // horní ret
+  if (body) {
+    const U = lipU(P), mc = mouthCur(P, st);                 // křivky ve stejných řezech jako tělesa rtů → nic nepřečnívá
+    top = U.map(u => [u * mc.w, curY(u, mc.ya, mc.yct)]);
+    bot = U.map((u, i) => [u * mc.w, top[i][1] + (curY(u, mc.ya, mc.ycb) - top[i][1]) * mc.sep]);
+    if (!(P.lipShape[0] > 0.003)) S.push([bandPts(top, 0.05 * tb, 0.03 * tb), LIP]);      // bez horního tělesa (výška 0): horní ret jako linka
+    else if (mc.sep < 1) { const hw = U.map(u => 0.013 * tb * (1 - mc.sep) * (1 - u * u)); S.push([[...top.map((q, i) => [q[0], q[1] + hw[i]]), ...top.map((q, i) => [q[0], q[1] - hw[i]]).reverse().slice(1, -1)], "#6E3833"]); }   // tmavá linie mezi rty
+    if (mc.sep <= 0) return S;
+  } else if (opn < 0.06) { S.push([bandPts(top, 0.045 * tb, 0.03 * tb), LIP]); return S; }
   S.push([[...top, ...bot.slice().reverse().slice(1, -1)], MOUTH_IN]);
   const th = Math.min(0.075, 0.30 * opn);
   const low = top.map((p, i) => { const f = clamp(th / Math.max(Math.abs(p[1] - bot[i][1]), 1e-6), 0, 1); return [p[0] + (bot[i][0] - p[0]) * f, p[1] + (bot[i][1] - p[1]) * f]; });
   S.push([[...top, ...low.reverse()], "#FBFBFB"]);
   if (opn > 0.45) { const tg = bot.map((p, i) => [p[0] + (top[i][0] - p[0]) * 0.34, p[1] + (top[i][1] - p[1]) * 0.34]); S.push([[...bot.slice(1, -1), ...tg.slice(1, -1).reverse()], TONGUE]); }
-  S.push([bandPts(top, 0.03 * tb), LIP]);
+  if (!body) S.push([bandPts(top, 0.03 * tb), LIP]);
   return S;
+}
+/* ── rty jako vlastní tělesa (avatar.py _lip_mesh): horní ret se zářezem a dolní ret ze čtyřbodových řezů od koutku ke koutku;
+   vnější okraj leží na kůži, u linie úst se rty zasouvají pod povrch, v koutcích se sbíhají do bodu ── */
+const lipU = P => { const n = [4, 6, 8].reduce((a, b) => Math.abs(b - P.lipShape[5]) < Math.abs(a - P.lipShape[5]) ? b : a), pos = LIP_U[n]; return [-1, ...pos.slice().reverse().map(v => -v), 0, ...pos, 1]; };
+const mouthCur = (P, st) => { const opn = clamp(st.mouth, 0, 1), sm = st.smile, t = clamp(opn / 0.06, 0, 1); return { w: 0.33 * P.lips[0] * (1 + 0.18 * Math.max(sm, 0) - 0.12 * opn * (1 - Math.max(sm, 0))), ya: MOUTH_Y + 0.10 * sm, yct: MOUTH_Y - 0.10 * sm + 0.05 * opn, ycb: MOUTH_Y - 0.16 * sm - 0.62 * opn * (1 + 0.15 * sm), sep: t * t * (3 - 2 * t) }; };
+const curY = (u, ya, yc) => { const q = (u + 1) / 2; return ya * ((1 - q) * (1 - q) + q * q) + 2 * q * (1 - q) * yc; };
+const interp = (x, xs, ys) => { if (x <= xs[0]) return ys[0]; for (let i = 1; i < xs.length; i++) if (x <= xs[i]) return ys[i - 1] + (ys[i] - ys[i - 1]) * (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[ys.length - 1]; };
+function lipCols(P) {                                       // barva horního a dolního rtu (dolní o něco světlejší, stíny dělá světlo)
+  const a = hex(LIP_PALE), b = hex(LIP_VIVID), k = clamp(P.lipShape[6], 0, 1), up = a.map((v, i) => v + (b[i] - v) * k);
+  const h = c => "#" + c.map(v => Math.floor(v * 255 + 0.5).toString(16).padStart(2, "0")).join("").toUpperCase();
+  return [h(up), h(up.map(v => Math.min(1, v + 0.035)))];
+}
+function lipMesh(M, st) {
+  const P = M.P, [hu, hl, pu, pl, bow] = P.lipShape, ls = P.lips[0], lf = P.lips[1], t = ls * lf, pk = ls * (0.5 + 0.5 * lf);
+  const { w, ya, yct, ycb, sep } = mouthCur(P, st), zf = (x, y) => hit(M, [x, y]).z, gap = 0.006 * ls * (1 - sep), U = lipU(P), cols = lipCols(P), out = [], X = [0, 0.30, 0.66, 1];
+  for (const sgn of (hu > 0.003 ? [1, -1] : [-1])) {         // výška horního rtu 0 = jen dolní ret
+    const V = [], F = [];
+    for (const u of U) {
+      const a = Math.abs(u), x = u * w, yt = curY(u, ya, yct); let ys, zo;
+      if (sgn > 0) { const h = hu * t * interp(a, X, [1 - bow, 1, 0.62, 0]), p = pu * pk * interp(a, X, [1, 0.9, 0.5, 0]), y0 = yt + gap * (1 - a); ys = [y0 + h, y0 + 0.50 * h, y0 + 0.12 * h, y0]; zo = [0.002, 0.8 * p, p, -0.012]; }
+      else { const h = hl * t * interp(a, X, [1, 0.95, 0.58, 0]), p = pl * pk * interp(a, X, [1, 0.94, 0.52, 0]), y0 = yt + (curY(u, ya, ycb) - yt) * sep - gap * (1 - a); ys = [y0, y0 - 0.15 * h, y0 - 0.62 * h, y0 - h]; zo = [-0.012, p, 0.78 * p, 0.002]; }
+      for (let i = 0; i < 4; i++) V.push([x, ys[i], zf(x, ys[i]) + zo[i]]);
+    }
+    for (let i = 0; i < U.length - 1; i++) { const a = 4 * i, b = 4 * (i + 1); F.push([a, b, b + 1, a + 1], [a + 1, b + 1, b + 2, a + 2], [a + 2, b + 2, b + 3, a + 3]); }
+    const c = [0, 0, -0.3]; for (const q of V) for (let j = 0; j < 3; j++) c[j] += q[j] / V.length;
+    out.push({ V, F: orient(V, F, c), col: cols[sgn > 0 ? 0 : 1] });
+  }
+  return out;
 }
 /* řezy obočí od nosu ke spánku: [poloha po délce, výška řezu ×, vystoupení ×]; první řez je zaoblené čelo obočí,
    plná část sahá po browShape[0], pak se obočí ztenčuje do ocasu (jeho tloušťku násobí browShape[1]) */
@@ -938,6 +978,7 @@ function faces3d(M, st, yaw, pitch, K = POHLED) {
     }
   }
   if (M.P.brows !== 1) for (const s of [-1, 1]) { const b = browMesh(M, st, s); emit(b.V, b.F, BROWC, true); }
+  if (M.P.lips3d) for (const b of lipMesh(M, st)) emit(b.V, b.F, b.col, true);
   emit(M.nose.V, M.nose.F, SKIN, true);
   for (const e of M.ears) emit(e.V, e.F, e.col, false);
   for (const h of M.hair) emit(h.V, h.F, h.col, h.cull);
@@ -1091,7 +1132,7 @@ function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
 }
 
 /* ═════════ Ovládání ═════════ */
-const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.075, -0.12, 0, 0.03, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], lips: [1, 1], brow: [0.335, 1], detail: 3, bok: 2, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
+const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.075, -0.12, 0, 0.03, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], lips: [1, 1], lips3d: 0, lipShape: LIPS3D[2].slice(), brow: [0.335, 1], detail: 3, bok: 2, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
   yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO, ...TYPY_TELA.vojta } };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
@@ -1140,8 +1181,15 @@ const GROUPS = [
     { k: "nose.0", l: "Šířka hřbetu", min: 0, max: 0.12, step: 0.005, d: 3 }, { k: "nose.1", l: "Šířka špičky", min: 0, max: 0.16, step: 0.005, d: 3 }, { k: "nose.2", l: "Vystoupení špičky", min: 1.6, max: 2.0, step: 0.01, d: 2 },
     { k: "nose.3", l: "Výška špičky", min: -0.62, max: -0.3, step: 0.01, d: 2 }, { k: "nose.4", l: "Spodek nosu", min: -0.72, max: -0.5, step: 0.005, d: 3 }, { k: "nose.5", l: "Šířka křídel", min: 0.16, max: 0.36, step: 0.005, d: 3 }, { k: "nose.6", l: "Hrbolek", min: 0, max: 0.12, step: 0.005, d: 3 } ] },
   { t: "Rty", tab: "hlava", items: [
-    { k: "lips.0", l: "Velikost rtů", min: 0.7, max: 1.4, step: 0.01, d: 2 }, { k: "lips.1", l: "Plnost rtů", min: 0.4, max: 2.2, step: 0.02, d: 2 } ],
-    hint: "Velikost zvětšuje rty celé, plnost jen do výšky. Od plnosti nad 1 přibývá horní ret." },
+    { seg: "lips3d", opts: [["Rty jako nálepka", 0], ["Rty jako 3D těleso", 1]] },
+    { k: "lips.0", l: "Velikost rtů", min: 0.7, max: 1.4, step: 0.01, d: 2 }, { k: "lips.1", l: "Plnost rtů", min: 0.4, max: 2.2, step: 0.02, d: 2 },
+    { sub: "Tvar 3D rtů" },
+    { seg: "lipPreset", opts: [["1 úzké", 1], ["2 přirozené", 2], ["3 plné", 3], ["4 hranaté", 4], ["5 jen dolní", 5]] },
+    { k: "lipShape.0", l: "Horní ret: výška", min: 0, max: 0.14, step: 0.005, d: 3 }, { k: "lipShape.2", l: "Horní ret: vystoupení", min: 0, max: 0.10, step: 0.001, d: 3 },
+    { k: "lipShape.4", l: "Zářez horního rtu", min: 0, max: 0.6, step: 0.01, d: 2 },
+    { k: "lipShape.1", l: "Dolní ret: výška", min: 0.02, max: 0.20, step: 0.005, d: 3 }, { k: "lipShape.3", l: "Dolní ret: vystoupení", min: 0, max: 0.12, step: 0.001, d: 3 },
+    { k: "lipShape.5", l: "Počet plošek po délce", min: 4, max: 8, step: 2, d: 0 }, { k: "lipShape.6", l: "Barva (bledé … výrazné)", min: 0, max: 1, step: 0.05, d: 2 } ],
+    hint: "Velikost a plnost platí pro nálepku i 3D rty (u nálepky od plnosti nad 1 přibývá horní ret). Slidery tvaru jsou jen pro 3D rty: předvolby 1–5 je nastaví podle katalogu, výška horního rtu 0 nechá jen dolní ret." },
   { t: "Vlasy", tab: "hlava", open: true, items: [
     { toggle: "hairMode", l: "Samostatné prameny (vypnuto = hladká skořepina)" },
     { sub: "Prameny" },
@@ -1176,6 +1224,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["15. 12. 2026", "Rty jako 3D těleso: v sekci Rty přepínač nálepka / 3D, pět předvoleb z katalogu a slidery pro výšku a vystoupení horního a dolního rtu, zářez, počet plošek a barvu."],
   ["15. 12. 2026", "Přiblížení náhledu: dvojité ťuknutí přiblíží a další vrátí, dvěma prsty jde přibližovat a posouvat (na počítači dvojklik a kolečko myši)."],
   ["15. 12. 2026", "Nová sekce Rty: velikost a plnost rtů. Od plnosti nad 1 přibývá horní ret."],
   ["11. 12. 2026", "Výraz (mrknutí, pusa, úsměv, obočí, pohled) se teď posílá s návrhem. Dřív byl jen na zkoušku a v návrhu chyběl."],
@@ -1211,7 +1260,7 @@ const NEWS = [
    null = jen kopírování. Odpovědi padají do tabulky formuláře; přehnané hodnoty se tam filtrují znovu (avatar.py, navrh_problemy). */
 const FORM = { url: "https://docs.google.com/forms/d/e/1FAIpQLScr-savjplqt7ZYyo30QoDJf9i0lClIFRVrH6iZIX6PriAF3Q/formResponse", navrh: "entry.782571816", jmeno: "entry.1565508596", pozn: "entry.1162431528" };
 const get = k => { const [a, i] = k.split("."); return i === undefined ? P[a] : P[a][i]; };
-const set = (k, v) => { const [a, i] = k.split("."); if (i === undefined) P[a] = v; else P[a][i] = v; };
+const set = (k, v) => { const [a, i] = k.split("."); if (i === undefined) P[a] = v; else P[a][i] = v; if (a === "lipShape") P.lips3d = 1; };   // slider tvaru rtů rovnou zapne 3D rty
 const panel = document.getElementById("panel"), big = document.getElementById("big"), cv = document.getElementById("cv"), hud = document.getElementById("hud");
 const sliders = {};
 const NARROW = window.matchMedia("(max-width: 760px)").matches;
@@ -1321,7 +1370,9 @@ const sameTelo = (a, b) => Object.keys(TELO).every(k => Math.abs(a[k] - b[k]) < 
 function pick(seg, val) {
   if (seg === "view") { P.yaw = val[0]; if (TAB !== "telo") P.pitch = val[1]; syncUI(); changed(false); return; }
   if (seg === "telo") { P.telo = typTela(val); syncUI(); changed("telo"); return; }
-  if (seg === "jaw") P.jaw = JAWS[val].slice(); else if (seg === "nose") P.nose = NOSES[val].slice(); else P[seg] = val;
+  if (seg === "jaw") P.jaw = JAWS[val].slice(); else if (seg === "nose") P.nose = NOSES[val].slice();
+  else if (seg === "lipPreset") { P.lipShape = [...LIPS3D[val].slice(0, 6), P.lipShape[6]]; P.lips3d = 1; }      // předvolba tvaru (barva zůstává) zapne 3D rty
+  else P[seg] = val;
   syncUI(); changed(true);
 }
 const same = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 1e-9);
@@ -1329,7 +1380,7 @@ function syncUI() {
   for (const k in sliders) { const { inp, o, it } = sliders[k], v = +get(k); inp.value = v; o.textContent = v.toFixed(it.d); }
   for (const s of document.querySelectorAll(".seg")) for (const b of s.children) {
     const g = s.dataset.seg, v = b._val;
-    b.classList.toggle("on", g === "view" ? (P.yaw === v[0] && (TAB === "telo" || P.pitch === v[1])) : g === "telo" ? sameTelo(P.telo, typTela(v)) : g === "jaw" ? same(P.jaw, JAWS[v]) : g === "nose" ? same(P.nose, NOSES[v]) : P[g] === v);
+    b.classList.toggle("on", g === "view" ? (P.yaw === v[0] && (TAB === "telo" || P.pitch === v[1])) : g === "telo" ? sameTelo(P.telo, typTela(v)) : g === "jaw" ? same(P.jaw, JAWS[v]) : g === "nose" ? same(P.nose, NOSES[v]) : g === "lipPreset" ? P.lips3d === 1 && same(P.lipShape.slice(0, 6), LIPS3D[v]) : P[g] === v);
   }
   for (const t of ["hairMode"]) { const c = document.getElementById("t-" + t); if (c) c.checked = !!P[t]; }
 }
@@ -1342,10 +1393,12 @@ function importText(text) {
   const arr = (key, src, n) => { if (!Array.isArray(src) || src.length !== n) return false; const out = src.map((v, i) => num(key + "." + i, v)); if (out.some(v => v === null)) return false; N[key] = out; return true; };
   let hit = 0;
   if (o.hair === 0) { N.hairMode = 0; hit++; } else if (arr("hair", o.hair, 8)) { N.hairMode = 1; N.hair[0] = Math.round(N.hair[0]); N.hair[1] = Math.round(N.hair[1]); N.hair[3] = Math.round(N.hair[3]); hit++; }
-  for (const [key, src, n] of [["hairShape", o.hair_shape, 3], ["brow", o.brow, 2], ["browShape", o.brow_shape, 5], ["orbit", o.orbit, 2], ["lips", o.lips, 2], ["cheek", o.cheek, 5], ["jaw", o.jaw, 7], ["nose", o.nose, 7], ["light", o.light, 2]]) if (arr(key, src, n)) hit++;
+  for (const [key, src, n] of [["hairShape", o.hair_shape, 3], ["brow", o.brow, 2], ["browShape", o.brow_shape, 5], ["orbit", o.orbit, 2], ["lips", o.lips, 2], ["lipShape", o.lip_shape, 7], ["cheek", o.cheek, 5], ["jaw", o.jaw, 7], ["nose", o.nose, 7], ["light", o.light, 2]]) if (arr(key, src, n)) hit++;
   for (const [key, src] of [["eyeK", o.eye_k], ["browH", o.brow_h], ["chad", o.chad], ["under", o.under], ["smooth", o.smooth], ["edge", o.edge], ["shadow", o.shadow]]) { const v = num(key, src); if (v !== null) { N[key] = v; hit++; } }
   if ([1, 2, 3, 4, 5].includes(o.eyes)) N.eyes = o.eyes;
   if ([1, 2].includes(o.brows)) N.brows = o.brows;
+  if ([0, 1].includes(o.lips3d)) N.lips3d = o.lips3d;
+  N.lipShape[5] = [4, 6, 8].reduce((a, b) => Math.abs(b - N.lipShape[5]) < Math.abs(a - N.lipShape[5]) ? b : a);   // počet plošek jen 4 / 6 / 8
   if ([1, 2, 3, 4, 5].includes(o.detail)) N.detail = o.detail;
   if ([0, 1, 2, 3].includes(o.bok)) N.bok = o.bok;
   N.telo = typTela(null);                                   // typ těla: jen známé klíče, chybí-li, výchozí
@@ -1372,7 +1425,7 @@ function updateSend() {
 function exportObj() {
   const r = (v, n = 3) => +(+v).toFixed(n);
   const o = { hair: P.hairMode ? [Math.round(P.hair[0]), Math.round(P.hair[1]), r(P.hair[2]), Math.round(P.hair[3]), r(P.hair[4]), r(P.hair[5]), r(P.hair[6]), r(P.hair[7])] : 0, hair_shape: P.hairShape.map(v => r(v)), eyes: P.eyes, eye_k: r(P.eyeK),
-    brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), orbit: P.orbit.map(v => r(v)), lips: P.lips.map(v => r(v)), detail: P.detail, bok: P.bok, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
+    brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), orbit: P.orbit.map(v => r(v)), lips: P.lips.map(v => r(v)), lips3d: P.lips3d, lip_shape: P.lipShape.map(v => r(v)), detail: P.detail, bok: P.bok, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
   o.telo = {}; for (const k in TELO) o.telo[k] = r(P.telo[k]);
   o.vyraz = [r(P.blink), r(P.mouth), r(P.smile), r(P.browUp), r(P.look)];      // výraz: mrknutí, pusa, úsměv, obočí, pohled
   return o;
@@ -1450,6 +1503,7 @@ big.addEventListener("pointerup", endDrag); big.addEventListener("pointercancel"
 big.addEventListener("wheel", e => { e.preventDefault(); cancelAnimationFrame(zanim); const [x, y] = ptXY(e); Object.assign(ZOOM, zoomAt(ZOOM.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), x, y)); changed(false); }, { passive: false });
 window.addEventListener("resize", () => { Object.assign(ZOOM, zoomFit(ZOOM)); changed(false); });
 window.__dbg = () => { const s = V => +V.reduce((a, p) => a + Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2]), 0).toFixed(3); return { skin: [model.V.length, s(model.V)], nose: s(model.nose.V), hair: model.hair.map(h => [h.V.length, s(h.V)]), locks: model.locks ? [model.locks.vr.length, model.locks.F.length, s(model.locks.V)] : null, n45: faces3d(model, { blink: 0, mouth: 0, smile: 0.25, brow: 0, look: [0, 0], frown: 0 }, -45, 0).length, gl: !!glInit(), front: model.front.length, brow: s(browMesh(model, { brow: 0, frown: 0 }, 1).V) }; };
+window.__dbgLip = (mouth, smile) => { const st = { blink: 0, mouth, smile, brow: 0, look: [0, 0], frown: 0 }, L = model.P.lips3d ? lipMesh(model, st) : []; return [L.map(b => [b.V.length, b.F.length, +b.V.reduce((a, q) => a + Math.abs(q[0]) + Math.abs(q[1]) + Math.abs(q[2]), 0).toFixed(4), b.col]), faces3d(model, st, -45, 0).length, faceDecals(model.P, st).length]; };
 /* Součty těla pro kontrolu shody s postava.py (work/avatar/telo_shoda.py): T = typ těla (nic = nastavený), → počet trojúhelníků,
    [Σx, Σy, Σz, Σ(|x| + |y| + |z|)] celkem a [počet, Σx, Σy, Σz, Σ|·|] po dílech, počty trojúhelníků podle barvy, y podrážek. */
 window.__dbgTelo = T => {
