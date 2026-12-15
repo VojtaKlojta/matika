@@ -134,7 +134,7 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
   <h2 id="guide-h">Pomoz mi doladit 3D Vojtu</h2>
   <p>Tohle je rozpracovaný 3D model mojí hlavy do animovaných videí. Zkus najít podobu, která ti přijde nejlepší.</p>
   <ol>
-    <li><b>Otáčej.</b> Hlavu otočíš tažením prstem nebo myší.</li>
+    <li><b>Otáčej.</b> Hlavu otočíš tažením prstem nebo myší. Dvojité ťuknutí ji přiblíží a další zase vrátí, dvěma prsty jde přibližovat a posouvat.</li>
     <li><b>Laď.</b> Pod hlavou (na počítači vpravo) jsou sekce jako Čelist, Nos nebo Vlasy. Jednu si otevři a hýbej slidery.</li>
     <li><b>Pošli.</b> Až se ti hlava bude líbit, otevři dole sekci Tvůj návrh, napiš přezdívku a dej Odeslat návrh.</li>
   </ol>
@@ -880,6 +880,7 @@ function rotM(yawDeg, pitchDeg) {
 /* Pohled K: kamera v bodě (0, 0, d) kouká proti ose z, scéna se před průmětem posune o sh (svislý posun osy pohledu),
    v = směr od hlavy ke kameře pro zahazování odvrácených plošek (nic = osa z), zs = měřítko hloubky, h × w = rozsah plátna
    v jednotkách modelu, oy = svislý posun obrazu, telo = model těla (kreslí se s hlavou). Výchozí hodnoty = pohled na hlavu. */
+const ZOOM = { k: 1, x: 0, y: 0 };                         // přiblížení náhledu: měřítko × a posun středu v CSS px (jen pohled, do návrhu nejde)
 const POHLED = { d: CAM, sh: [0, 0, 0], v: null, zs: 0.2, h: 4.3, w: 4.1, oy: 0.12, telo: null };
 const mkProj = d => p => { const s = d / (d - p[2]); return [p[0] * s, p[1] * s]; };
 function faces3d(M, st, yaw, pitch, K = POHLED) {
@@ -1018,7 +1019,7 @@ function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
   if (!w || !h) return 0;
   const W = Math.round(w * dpr), H = Math.round(h * dpr);
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const g = cv.getContext("2d"), sc = Math.min(H / K.h, W / K.w), ox = W / 2, oy = H / 2 + K.oy * sc, CAM = K.d, proj = mkProj(CAM);
+  const g = cv.getContext("2d"), sc = Math.min(H / K.h, W / K.w) * ZOOM.k, ox = W / 2 + ZOOM.x * dpr, oy = H / 2 + ZOOM.y * dpr + K.oy * sc, CAM = K.d, proj = mkProj(CAM);
   const list = faces3d(M, st, yaw, pitch, K), G = glInit();
   if (K.telo) bodyFaces(K.telo, yaw, pitch, K, list);
   if (G) {
@@ -1175,6 +1176,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["15. 12. 2026", "Přiblížení náhledu: dvojité ťuknutí přiblíží a další vrátí, dvěma prsty jde přibližovat a posouvat (na počítači dvojklik a kolečko myši)."],
   ["15. 12. 2026", "Nová sekce Rty: velikost a plnost rtů. Od plnosti nad 1 přibývá horní ret."],
   ["11. 12. 2026", "Výraz (mrknutí, pusa, úsměv, obočí, pohled) se teď posílá s návrhem. Dřív byl jen na zkoušku a v návrhu chyběl."],
   ["11. 12. 2026", "Tělo: místo hladkých bot má postava pohorky s podrážkou, gumovou špičkou a tkaničkami."],
@@ -1304,6 +1306,7 @@ function accordion() {
 /* Záložky Hlava | Tělo: přepínají náhled a sekce v panelu. Záložka je v adrese (#telo), takže vydrží obnovení stránky a jde poslat odkazem. */
 function setTab(t, user) {
   TAB = t === "telo" ? "telo" : "hlava";
+  ZOOM.k = 1; ZOOM.x = ZOOM.y = 0;                          // jiný záběr: přiblížení zpět na celek
   document.body.classList.toggle("telo", TAB === "telo");
   for (const b of document.querySelectorAll("#tabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === TAB));
   document.getElementById("stage").setAttribute("aria-label", TAB === "telo" ? "Náhled postavy" : "Náhled hlavy");
@@ -1387,18 +1390,65 @@ function frame() {
   if (body && (dirty.telo || !telo)) { telo = buildBody(P.telo); dirty.telo = false; }
   dirty = { geo: false, telo: dirty.telo, view: false };
   const n = body ? paint(cv, model, st, P.yaw, 0, P.edge * 0.5, bodyView(telo)) : paint(cv, model, st, P.yaw, P.pitch, P.edge);   // postava je v obraze menší: hrany slabší
-  hud.textContent = n + " plošek · otočení " + Math.round(P.yaw) + "° · " + (body ? "výška " + (telo.m.VYSKA / 3.3).toFixed(1) + " hlavy" : "sklon " + Math.round(P.pitch) + "°");
+  hud.textContent = n + " plošek · otočení " + Math.round(P.yaw) + "° · " + (body ? "výška " + (telo.m.VYSKA / 3.3).toFixed(1) + " hlavy" : "sklon " + Math.round(P.pitch) + "°") + (ZOOM.k > 1.01 ? " · " + ZOOM.k.toFixed(1).replace(".", ",") + "×" : "");
   document.getElementById("exp").textContent = exportText();
   updateSend();
   syncUI();
   try { localStorage.setItem("hlava3d-v1", JSON.stringify(P)); } catch (e) {}
 }
-let drag = null;
-big.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: P.yaw, pitch: P.pitch }; big.classList.add("drag"); big.setPointerCapture(e.pointerId); });
-big.addEventListener("pointermove", e => { if (!drag) return; P.yaw = clamp(Math.round(drag.yaw + (e.clientX - drag.x) * 0.5), -180, 180); if (TAB !== "telo") P.pitch = clamp(Math.round(drag.pitch + (e.clientY - drag.y) * 0.3), -35, 35); changed(false); });
-const endDrag = () => { drag = null; big.classList.remove("drag"); };
+/* Dotyk a myš na náhledu: jeden prst otáčí, dvojité ťuknutí přiblíží místo pod prstem (další vrátí celek),
+   dva prsty přibližují a posouvají, kolečko myši přibližuje pod kurzorem. */
+const ZMAX = 6;
+function zoomFit(z) {                                       // meze: 1–ZMAX×, posun jen tak daleko, aby šel okraj záběru dostat do středu
+  const k = clamp(z.k, 1, ZMAX), mx = (k - 1) * big.clientWidth / 2, my = (k - 1) * big.clientHeight / 2;
+  return { k, x: clamp(z.x, -mx, mx), y: clamp(z.y, -my, my) };
+}
+function zoomAt(k, fx, fy, cx = fx, cy = fy, z0 = ZOOM) {   // nové měřítko k; bod, který byl při z0 na (fx, fy), bude na (cx, cy)
+  k = clamp(k, 1, ZMAX); const w = big.clientWidth, h = big.clientHeight, q = k / z0.k;
+  return zoomFit({ k, x: cx - w / 2 - (fx - w / 2 - z0.x) * q, y: cy - h / 2 - (fy - h / 2 - z0.y) * q });
+}
+let zanim = 0;
+function zoomTo(z) {                                        // plynulý přechod (bez pohybu, když ho člověk nechce)
+  cancelAnimationFrame(zanim);
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { Object.assign(ZOOM, z); changed(false); return; }
+  const a = { ...ZOOM }, t0 = performance.now();
+  const step = () => { const t = clamp((performance.now() - t0) / 180, 0, 1), e = t * (2 - t); ZOOM.k = a.k + (z.k - a.k) * e; ZOOM.x = a.x + (z.x - a.x) * e; ZOOM.y = a.y + (z.y - a.y) * e; changed(false); if (t < 1) zanim = requestAnimationFrame(step); };
+  zanim = requestAnimationFrame(step);
+}
+let drag = null, pinch = null, lastTap = null;
+const pts = new Map(), ptXY = e => { const r = big.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+const pair = () => { const [a, b] = [...pts.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; };
+big.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  pts.set(e.pointerId, ptXY(e)); try { big.setPointerCapture(e.pointerId); } catch (err) {}
+  if (pts.size === 1) { drag = { x: e.clientX, y: e.clientY, yaw: P.yaw, pitch: P.pitch, t: performance.now(), moved: false }; big.classList.add("drag"); }
+  else if (pts.size === 2) { cancelAnimationFrame(zanim); pinch = { ...pair(), z: { ...ZOOM } }; drag = null; lastTap = null; }
+});
+big.addEventListener("pointermove", e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, ptXY(e));
+  if (pinch) { if (pts.size >= 2) { const n = pair(); Object.assign(ZOOM, zoomAt(pinch.z.k * n.d / pinch.d, pinch.c[0], pinch.c[1], n.c[0], n.c[1], pinch.z)); changed(false); } return; }
+  if (!drag) return;
+  if (!drag.moved) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; drag.moved = true; drag.x = e.clientX; drag.y = e.clientY; }   // ťuknutí neotáčí
+  P.yaw = clamp(Math.round(drag.yaw + (e.clientX - drag.x) * 0.5), -180, 180); if (TAB !== "telo") P.pitch = clamp(Math.round(drag.pitch + (e.clientY - drag.y) * 0.3), -35, 35); changed(false);
+});
+const endDrag = e => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  pts.delete(e.pointerId);
+  if (pinch) { if (pts.size < 2) pinch = null; drag = null; }                       // zbylý prst po štípnutí už nic nedělá
+  else if (drag) {
+    const now = performance.now();
+    if (e.type === "pointerup" && !drag.moved && now - drag.t < 350) {             // ťuknutí; druhé do 350 ms a 40 px = dvojité
+      if (lastTap && now - lastTap.t < 350 && Math.hypot(p[0] - lastTap.p[0], p[1] - lastTap.p[1]) < 40) { lastTap = null; zoomTo(ZOOM.k > 1.05 ? { k: 1, x: 0, y: 0 } : zoomAt(2.4, p[0], p[1])); }
+      else lastTap = { t: now, p };
+    } else lastTap = null;
+    drag = null;
+  }
+  if (!pts.size) big.classList.remove("drag");
+};
 big.addEventListener("pointerup", endDrag); big.addEventListener("pointercancel", endDrag);
-window.addEventListener("resize", () => changed(false));
+big.addEventListener("wheel", e => { e.preventDefault(); cancelAnimationFrame(zanim); const [x, y] = ptXY(e); Object.assign(ZOOM, zoomAt(ZOOM.k * Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), x, y)); changed(false); }, { passive: false });
+window.addEventListener("resize", () => { Object.assign(ZOOM, zoomFit(ZOOM)); changed(false); });
 window.__dbg = () => { const s = V => +V.reduce((a, p) => a + Math.abs(p[0]) + Math.abs(p[1]) + Math.abs(p[2]), 0).toFixed(3); return { skin: [model.V.length, s(model.V)], nose: s(model.nose.V), hair: model.hair.map(h => [h.V.length, s(h.V)]), locks: model.locks ? [model.locks.vr.length, model.locks.F.length, s(model.locks.V)] : null, n45: faces3d(model, { blink: 0, mouth: 0, smile: 0.25, brow: 0, look: [0, 0], frown: 0 }, -45, 0).length, gl: !!glInit(), front: model.front.length, brow: s(browMesh(model, { brow: 0, frown: 0 }, 1).V) }; };
 /* Součty těla pro kontrolu shody s postava.py (work/avatar/telo_shoda.py): T = typ těla (nic = nastavený), → počet trojúhelníků,
    [Σx, Σy, Σz, Σ(|x| + |y| + |z|)] celkem a [počet, Σx, Σy, Σz, Σ|·|] po dílech, počty trojúhelníků podle barvy, y podrážek. */
