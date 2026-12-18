@@ -1143,7 +1143,7 @@ try { P.telo = typTela(P.telo); } catch (e) { P.telo = typTela(null); }
 /* Záložka Tělo: celá postava a typ těla (klíče jako TELO v postava.py). Sekce s tab: "telo" / "hlava" jsou vidět jen ve své
    záložce, sekce bez značky v obou. */
 const GROUPS_TELO = [
-  { t: "Typ těla", tab: "telo", open: true, items: [
+  { t: "Typ těla", tab: "telo", items: [
     { seg: "telo", opts: [["Vojta", "vojta"], ["Původní", "zaklad"], ["Atlet", "atlet"], ["Svalovec", "svalovec"], ["Dlouhán", "dlouhan"], ["Podsaditý", "podsadity"]] },
     { sub: "Trup" },
     { k: "telo.ramena", l: "Šířka ramen", min: 0.85, max: 1.35, step: 0.01, d: 2 }, { k: "telo.hrud", l: "Hruď", min: 0.85, max: 1.35, step: 0.01, d: 2 },
@@ -1155,20 +1155,20 @@ const GROUPS_TELO = [
     hint: "Hodnoty jsou násobky základní postavy (předvolba Původní = samé 1), jen svaly jsou míra. Hlava zůstává, jak je nastavená v záložce Hlava." },
 ];
 const GROUPS = [
-  { t: "Pohled", open: true, items: [
+  { t: "Pohled", items: [
     { seg: "view", opts: [["Zepředu", [0, 0]], ["45° vlevo", [-45, 0]], ["45° vpravo", [45, 0]], ["Z boku", [90, 0]], ["Zespodu", [-30, -24], "hlava"], ["Shora", [25, 22], "hlava"], ["Zezadu", [140, 0]]] },
     { k: "yaw", l: "Otočení", min: -180, max: 180, step: 1, d: 0, view: true }, { k: "pitch", l: "Sklon", min: -35, max: 35, step: 1, d: 0, view: true, tab: "hlava" } ] },
-  { t: "Světlo", open: true, items: [
+  { t: "Světlo", items: [
     { k: "light.0", l: "Směr světla (− zleva, + zprava)", min: -90, max: 90, step: 1, d: 0, view: true }, { k: "light.1", l: "Výška světla", min: -30, max: 80, step: 1, d: 0, view: true },
     { k: "shadow", l: "Síla vržených stínů", min: 0, max: 1, step: 0.01, d: 2, view: true } ],
     hint: "Světlo stojí vůči kameře: když hlavu otočíš, stíny se po ní posunou." },
-  { t: "Rysy", tab: "hlava", open: true, items: [{ k: "chad", l: "Výraznost (1 měkké, 2 podle videa, 5 nejvýraznější)", min: 1, max: 5, step: 0.05, d: 2 }] },
-  { t: "Lícní kosti", tab: "hlava", open: true, items: [
+  { t: "Rysy", tab: "hlava", items: [{ k: "chad", l: "Výraznost (1 měkké, 2 podle videa, 5 nejvýraznější)", min: 1, max: 5, step: 0.05, d: 2 }] },
+  { t: "Lícní kosti", tab: "hlava", items: [
     { sub: "Kostra" },
     { k: "cheek.0", l: "Šířka lícních kostí", min: -0.12, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.1", l: "Vystoupení dopředu", min: -0.12, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.2", l: "Výš / níž", min: -0.1, max: 0.12, step: 0.005, d: 3 },
     { sub: "Flesh" },
     { k: "cheek.3", l: "Tvář pod lícní kostí (propadlá … plná)", min: -0.16, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.4", l: "Dolní tvář u koutků (propadlá … plná)", min: -0.12, max: 0.14, step: 0.005, d: 3 } ] },
-  { t: "Čelist", tab: "hlava", open: true, items: [
+  { t: "Čelist", tab: "hlava", items: [
     { seg: "jaw", opts: [["1 ostrý roh", 1], ["2 zkosený", 2], ["3 oblý", 3], ["4 hranatá", 4], ["5 sval", 5]] },
     { sub: "Kostra" },
     { k: "jaw.3", l: "Zkosení rohu (jak daleko od rohu začíná)", min: 0.05, max: 0.6, step: 0.01, d: 2 }, { k: "jaw.4", l: "Ostrost rohu (0 rovné zkosení, 1 ostrý)", min: 0, max: 1, step: 0.01, d: 2 },
@@ -1190,7 +1190,7 @@ const GROUPS = [
     { k: "lipShape.1", l: "Dolní ret: výška", min: 0.02, max: 0.20, step: 0.005, d: 3 }, { k: "lipShape.3", l: "Dolní ret: vystoupení", min: 0, max: 0.12, step: 0.001, d: 3 },
     { k: "lipShape.5", l: "Počet plošek po délce", min: 4, max: 8, step: 2, d: 0 }, { k: "lipShape.6", l: "Barva (bledé … výrazné)", min: 0, max: 1, step: 0.05, d: 2 } ],
     hint: "Velikost a plnost platí pro nálepku i 3D rty (u nálepky od plnosti nad 1 přibývá horní ret). Slidery tvaru jsou jen pro 3D rty: předvolby 1–5 je nastaví podle katalogu, výška horního rtu 0 nechá jen dolní ret." },
-  { t: "Vlasy", tab: "hlava", open: true, items: [
+  { t: "Vlasy", tab: "hlava", items: [
     { toggle: "hairMode", l: "Samostatné prameny (vypnuto = hladká skořepina)" },
     { sub: "Prameny" },
     { k: "hair.0", l: "Pramenů napříč", min: 5, max: 41, step: 1, d: 0 }, { k: "hair.1", l: "Vrstev za sebou", min: 1, max: 6, step: 1, d: 0 },
@@ -1224,6 +1224,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["18. 12. 2026", "Na počítači jsou sekce ve výchozím stavu sbalené, stejně jako na mobilu. Otevřít jich jde víc najednou."],
   ["15. 12. 2026", "Rty jako 3D těleso: v sekci Rty přepínač nálepka / 3D, pět předvoleb z katalogu a slidery pro výšku a vystoupení horního a dolního rtu, zářez, počet plošek a barvu."],
   ["15. 12. 2026", "Přiblížení náhledu: dvojité ťuknutí přiblíží a další vrátí, dvěma prsty jde přibližovat a posouvat (na počítači dvojklik a kolečko myši)."],
   ["15. 12. 2026", "Nová sekce Rty: velikost a plnost rtů. Od plnosti nad 1 přibývá horní ret."],
@@ -1263,12 +1264,11 @@ const get = k => { const [a, i] = k.split("."); return i === undefined ? P[a] : 
 const set = (k, v) => { const [a, i] = k.split("."); if (i === undefined) P[a] = v; else P[a][i] = v; if (a === "lipShape") P.lips3d = 1; };   // slider tvaru rtů rovnou zapne 3D rty
 const panel = document.getElementById("panel"), big = document.getElementById("big"), cv = document.getElementById("cv"), hud = document.getElementById("hud");
 const sliders = {};
-const NARROW = window.matchMedia("(max-width: 760px)").matches;
 let model = null, telo = null, TAB = "hlava", dirty = { geo: true, telo: true, view: true }, raf = 0;
 
 function buildUI() {
   for (const g of [...GROUPS_TELO, ...GROUPS]) {
-    const d = document.createElement("details"); if (g.open && !(NARROW && g.t === "Pohled")) d.open = true;
+    const d = document.createElement("details");            // sekce jsou ve výchozím stavu sbalené (na mobilu i na počítači)
     if (g.tab) d.dataset.tab = g.tab;
     d.innerHTML = "<summary>" + g.t + "</summary>";
     for (const it of g.items) {
@@ -1297,7 +1297,7 @@ function buildUI() {
   }
   const nw = document.createElement("details");
   nw.innerHTML = "<summary>Co je nového</summary><ul class='news'>" + NEWS.map(([d, t]) => "<li><time>" + d + "</time>" + t + "</li>").join("") + "</ul>";
-  const ex = document.createElement("details"); ex.open = true;
+  const ex = document.createElement("details");
   ex.innerHTML = '<summary>Tvůj návrh</summary><p class="hint" id="sendhint"></p><pre id="exp" tabindex="0" aria-label="Hodnoty parametrů"></pre>' +
     '<div id="sendform" hidden><div class="field"><label for="who">Přezdívka (jen abych zhruba věděl, kdo návrh poslal)</label><input id="who" type="text" maxlength="40" autocomplete="nickname" required></div>' +
     '<div class="field"><label for="note">Poznámka (nepovinná)</label><input id="note" type="text" maxlength="200" autocomplete="off"></div></div>' +
@@ -1363,7 +1363,7 @@ function setTab(t, user) {
   if (window.matchMedia("(max-width: 760px)").matches) {     // mobil: sekce sbalit, u těla rovnou otevřít jeho jedinou sekci
     for (const d of panel.querySelectorAll(":scope > details")) d.open = TAB === "telo" && d.dataset.tab === "telo";
     panel.scrollTop = 0;
-  }
+  } else if (TAB === "telo") for (const d of panel.querySelectorAll(":scope > details")) if (d.dataset.tab === "telo") d.open = true;   // počítač: u těla rovnou otevřít jeho sekci, ostatní nechat, jak jsou
   changed(false);
 }
 const sameTelo = (a, b) => Object.keys(TELO).every(k => Math.abs(a[k] - b[k]) < 1e-9);
