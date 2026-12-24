@@ -58,6 +58,24 @@ dialog ol { margin: 0 0 12px; padding-left: 22px; display: grid; gap: 7px; }
 dialog .hint { font-size: 13px; }
 dialog .btn { width: 100%; min-height: 46px; font-size: 15px; }
 #mine[hidden] { display: none; }
+/* průvodce (stejný princip jako u konformního zobrazení): ztmavení s okny na zvýrazněná místa, karta s krokem */
+.tour-dim { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; }
+.tour-dim[hidden], .tour-card[hidden] { display: none; }
+.tour-shade { fill: rgba(0, 0, 0, 0.62); }
+.tour-ring { fill: none; stroke: var(--accent); stroke-width: 2; animation: tourPulse 1.6s ease-in-out infinite; }
+@keyframes tourPulse { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: 0.3; } }
+.tour-card { position: fixed; z-index: 41; width: min(330px, calc(100vw - 24px)); padding: 16px 16px 14px; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 8px; font: 14.5px/1.5 var(--font); }
+.tour-card > * { transition: opacity 0.16s; }
+.tour-card.swap > * { opacity: 0.25; }
+.tour-count { font: 500 12px var(--mono); color: var(--muted); }
+.tour-card h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.tour-card p { margin: 0; }
+.tour-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.tour-card .btn { min-height: 40px; padding: 8px 14px; font-size: 14px; }
+.tour-end { margin-left: auto; color: var(--muted); }
+dialog .tour-actions { flex-direction: column; }
+@media (prefers-reduced-motion: reduce) { .tour-ring { animation: none; } }
 main { flex: 1; min-height: 0; display: flex; }
 #stage { flex: 1.25; min-width: 0; display: flex; flex-direction: column; background: #000; }
 #big { flex: 1; min-height: 0; position: relative; touch-action: none; cursor: grab; }
@@ -102,6 +120,7 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
   #hbtns { order: 5; flex: 1 0 100%; margin-left: 0; }
   #hbtns .btn { flex: 1; min-height: 36px; padding: 4px 6px; }
   #mine { margin-left: auto; }
+  .tour-card { left: 12px; right: 12px; width: auto; }
   header { padding: 8px 16px 8px; flex-wrap: wrap; row-gap: 8px; }
   header h1 { font-size: 15px; }
   header p { display: none; }
@@ -147,16 +166,29 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
 </main>
 <dialog id="guide" aria-labelledby="guide-h">
   <h2 id="guide-h">Pomoz mi doladit 3D Vojtu</h2>
-  <p>Tohle je rozpracovaný 3D model mojí hlavy do animovaných videí. Zkus najít podobu, která ti přijde nejlepší.</p>
-  <ol>
-    <li><b>Otáčej.</b> Hlavu otočíš tažením prstem nebo myší. Dvojité ťuknutí ji přiblíží a další zase vrátí, dvěma prsty jde přibližovat a posouvat.</li>
-    <li><b>Laď.</b> Pod hlavou (na počítači vpravo) jsou sekce jako Čelist, Nos nebo Vlasy. Jednu si otevři a hýbej slidery.</li>
-    <li><b>Pošli.</b> Až se ti hlava bude líbit, otevři nahoře Tvůj návrh, napiš přezdívku a dej Odeslat návrh.</li>
-  </ol>
-  <p>Přepínačem Hlava | Tělo nahoře se dostaneš k celé postavě a k typu těla.</p>
-  <p class="hint">Přezdívku chci jen proto, abych zhruba věděl, kdo co poslal. Kromě ní, nastavení sliderů a poznámky, když nějakou připíšeš, se neposílá nic. Poslat jde nejvýš tři návrhy, tak vyber ty nejlepší.</p>
-  <form method="dialog"><button class="btn primary">Jdu na to</button></form>
+  <p>Tohle je rozpracovaný 3D model mojí hlavy do animovaných videí. Zkus najít podobu, která ti přijde nejlepší, a pošli mi ji.</p>
+  <p>V šesti krocích ti ukážu, kde co je. Nic při tom dělat nemusíš, stačí dávat Další.</p>
+  <div class="tour-actions">
+    <button type="button" class="btn primary" id="tourStart">Projít návod</button>
+    <button type="button" class="btn" id="tourNo">Přeskočit návod</button>
+  </div>
 </dialog>
+<!-- průvodce: ztmavení s okny na zvýrazněná místa a karta s krokem -->
+<svg class="tour-dim" id="tourDim" hidden aria-hidden="true">
+  <defs><mask id="tourMask"><rect width="100%" height="100%" fill="white"/><g id="tourHoles"></g></mask></defs>
+  <rect class="tour-shade" width="100%" height="100%" mask="url(#tourMask)"/>
+  <g id="tourRings"></g>
+</svg>
+<div class="tour-card" id="tourCard" role="dialog" aria-labelledby="tourTitle" aria-live="polite" hidden>
+  <div class="tour-count" id="tourCount"></div>
+  <h2 id="tourTitle"></h2>
+  <p id="tourText"></p>
+  <div class="tour-actions">
+    <button class="btn" id="tourPrev" type="button">← Zpět</button>
+    <button class="btn primary" id="tourNext" type="button">Další</button>
+    <button class="btn tour-end" id="tourEnd" type="button">Přeskočit návod</button>
+  </div>
+</div>
 <script>
 "use strict";
 /* ═════════ Model: přepis Poly3D z avatar.py (stejná data, stejné vzorce, stejný generátor náhody) ═════════ */
@@ -1242,6 +1274,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["24. 12. 2026", "Nový návod: průvodce v šesti krocích zvýrazní místo na stránce a vysvětlí ho. Dá se kdykoli přeskočit a znovu pustit tlačítkem Jak na to."],
   ["24. 12. 2026", "Tvůj návrh a Co je nového jsou nově tlačítka nahoře vedle Jak na to. Ruměnec tváří je ve výchozím stavu vypnutý, zapneš ho sliderem v sekci Lícní kosti."],
   ["24. 12. 2026", "Oči a obočí: nový slider Rozestup očí (k sobě … od sebe). Lícní kosti: slider Ruměnec tváří, na 0 mají tváře barvu zbytku obličeje."],
   ["18. 12. 2026", "Na počítači jsou sekce ve výchozím stavu sbalené, stejně jako na mobilu. Otevřít jich jde víc najednou."],
@@ -1550,16 +1583,138 @@ try {
 const MINE = !document.getElementById("mine").hidden;
 buildUI(); setTab(location.hash === "#telo" ? "telo" : "hlava"); syncUI(); changed(true);
 window.addEventListener("hashchange", () => { if (/^(#telo|#hlava|)$/.test(location.hash)) setTab(location.hash === "#telo" ? "telo" : "hlava"); });
-/* Návod: sám se ukáže jen při první návštěvě, pak je pod tlačítkem „Jak na to". */
+/* ═════════ Průvodce ═════════
+   Krok za krokem zvýrazní místo na stránce a vysvětlí ho. Nic se po člověku nechce: dál se jde tlačítkem Další, kdykoli
+   jde návod přeskočit. Zvýrazněné místo zůstává živé (hlavou jde otáčet, sekce otevírat), zbytek stránky je po dobu
+   návodu neklikací. Sám se nabídne jen při první návštěvě, pak je pod tlačítkem „Jak na to". */
 {
-  const guide = document.getElementById("guide");
+  const el = id => document.getElementById(id), guide = el("guide"), card = el("tourCard"), dim = el("tourDim");
+  const TOUR_KEY = "hlava3d-navod", COARSE = window.matchMedia("(pointer: coarse)").matches, uzky = () => window.innerWidth <= 760;
+  const sekce = name => [...panel.querySelectorAll(":scope > details")].find(d => d.querySelector("summary").textContent.trim() === name);
+  let demoEl = null;                                         // sekce otevřená jen na ukázku: s dalším krokem nebo na konci se zase sbalí
+  const demo = name => {
+    const d = name ? sekce(name) : null;
+    if (demoEl && demoEl !== d) { demoEl.open = false; demoEl = null; }
+    if (d && !d.open) { d.open = true; demoEl = d; }
+    return d;
+  };
+  const TOUR = [
+    { title: "Otáčej hlavou", targets: () => [big], setup: () => demo(null),
+      text: () => COARSE ? "Hlavu otočíš tažením prstem. Dvojité ťuknutí ji přiblíží a další zase vrátí, dvěma prsty jde přibližovat a posouvat."
+        : "Hlavu otočíš tažením myší. Dvojklik ji přiblíží a další zase vrátí, kolečkem myši přibližuješ plynule." },
+    { title: "Sekce", targets: () => [panel], setup: () => { setTab("hlava", true); demo(null); },
+      text: () => (uzky() ? "Pod hlavou" : "Vpravo") + " jsou sekce jako Čelist, Nos nebo Vlasy. Každá ladí jednu část hlavy a otevřeš ji " + (COARSE ? "ťuknutím" : "kliknutím") + " na název." },
+    { title: "Slidery", targets: () => [sekce("Nos") || panel], setup: () => { setTab("hlava", true); demo("Nos"); },
+      text: () => "Uvnitř sekce jsou předvolby a slidery. Když některým pohneš, hlava se hned změní. Zkoušet můžeš cokoli: tlačítko Výchozí hodnoty v okně Tvůj návrh vrátí všechno zpátky." },
+    { title: "Hlava a tělo", targets: () => [el("tabs")], setup: () => demo(null),
+      text: () => "Přepínačem Hlava | Tělo se dostaneš k celé postavě a k typu těla." },
+    { title: "Pošli mi návrh", targets: () => [el("openSend")], inert: true, setup: () => demo(null),
+      text: () => "Až se ti hlava bude líbit, otevři Tvůj návrh, napiš přezdívku a dej Odeslat návrh. Přezdívku chci jen proto, abych zhruba věděl, kdo co poslal. Kromě ní, nastavení sliderů a poznámky, když nějakou připíšeš, se neposílá nic. Poslat jde nejvýš tři návrhy, tak vyber ty nejlepší." },
+    { title: "Hotovo", last: true, targets: () => [el("help"), el("openNews")], inert: true, setup: () => demo(null),
+      text: () => "To je všechno. Návod si kdykoli pustíš znovu tlačítkem Jak na to a pod Co je nového najdeš, co na stránce přibylo." },
+  ];
+  let tour = null;                                           // { i } = běžící návod
+  const markSeen = () => { try { localStorage.setItem(TOUR_KEY, "1"); } catch (e) {} };
+  const anim = { card: null, holes: [], last: 0, snap: true }, reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function startTour() {
+    if (guide.open) guide.close();
+    el("tourHoles").textContent = ""; el("tourRings").textContent = ""; anim.card = null; anim.holes = []; anim.last = 0; anim.snap = true;
+    tour = { i: -1 };
+    dim.removeAttribute("hidden"); card.hidden = false;      // SVG nemá vlastnost hidden, jen atribut
+    go(0);
+    requestAnimationFrame(follow);
+  }
+  function endTour() {
+    if (!tour) return;
+    tour = null; demo(null);
+    dim.setAttribute("hidden", ""); card.hidden = true;
+    markSeen();
+  }
+  function go(i) {
+    if (!tour) return;
+    if (i >= TOUR.length) { endTour(); return; }
+    const st = TOUR[i];
+    tour.i = i;
+    if (st.setup) st.setup();
+    card.classList.add("swap"); setTimeout(() => card.classList.remove("swap"), 160);    // obsah se při výměně na okamžik ztlumí
+    el("tourCount").textContent = (i + 1) + " / " + TOUR.length;
+    el("tourTitle").textContent = st.title;
+    el("tourText").textContent = st.text();
+    el("tourPrev").hidden = i === 0;
+    el("tourNext").textContent = st.last ? "Hotovo" : "Další";
+    el("tourEnd").hidden = !!st.last;
+    try { el("tourNext").focus({ preventScroll: true }); } catch (e) {}
+    place();
+  }
+  /* Okna ve ztmavení a karta plynule dojíždějí na místo dalšího kroku (každý snímek kus cesty), takže jdou i za
+     posouváním panelu a změnou velikosti okna. Při omezeném pohybu skočí rovnou. */
+  function place() {
+    if (!tour) return;
+    const st = TOUR[tour.i], W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, pr = panel.getBoundingClientRect();
+    const rects = st.targets().filter(Boolean).map(t => {
+      const r = t.getBoundingClientRect(); let x0 = r.left, y0 = r.top, x1 = r.right, y1 = r.bottom;
+      if (t !== panel && panel.contains(t)) { x0 = Math.max(x0, pr.left); y0 = Math.max(y0, pr.top); x1 = Math.min(x1, pr.right); y1 = Math.min(y1, pr.bottom); }   // sekce delší než panel: jen její viditelná část
+      x0 = Math.max(x0, 4); y0 = Math.max(y0, 4); x1 = Math.min(x1, W - 4); y1 = Math.min(y1, H - 4);
+      return { x: x0 - 4, y: y0 - 4, w: x1 - x0 + 8, h: y1 - y0 + 8 };
+    }).filter(r => r.w > 8 && r.h > 8);
+    const now = performance.now(), dt = Math.min(100, anim.last ? now - anim.last : 16);
+    anim.last = now;
+    const k = anim.snap || reduce.matches ? 1 : 1 - Math.exp(-dt / 85), ease = (a, b) => a + (b - a) * k;
+    anim.snap = false;
+    const c0 = rects[0] ? { x: rects[0].x + rects[0].w / 2, y: rects[0].y + rects[0].h / 2 } : { x: W / 2, y: H / 2 }, ns = "http://www.w3.org/2000/svg";
+    for (let i = 0; i < Math.max(rects.length, anim.holes.length); i++) {          // přebytečná okna se stáhnou do středu hlavního místa
+      const tgt = rects[i] || { x: c0.x, y: c0.y, w: 0, h: 0 };
+      let cur = anim.holes[i];
+      if (!cur) {
+        const hole = document.createElementNS(ns, "rect"), ring = document.createElementNS(ns, "rect");
+        hole.setAttribute("rx", 8); hole.setAttribute("fill", "black"); ring.setAttribute("rx", 8); ring.setAttribute("class", "tour-ring");
+        el("tourHoles").appendChild(hole); el("tourRings").appendChild(ring);
+        cur = anim.holes[i] = { ...(i > 0 && anim.holes[0] ? { x: c0.x, y: c0.y, w: 0, h: 0 } : tgt), hole, ring };
+      }
+      cur.x = ease(cur.x, tgt.x); cur.y = ease(cur.y, tgt.y); cur.w = ease(cur.w, tgt.w); cur.h = ease(cur.h, tgt.h);
+      for (const e of [cur.hole, cur.ring]) { e.setAttribute("x", cur.x); e.setAttribute("y", cur.y); e.setAttribute("width", Math.max(0, cur.w)); e.setAttribute("height", Math.max(0, cur.h)); }
+      cur.ring.style.display = rects[i] || cur.w > 3 ? "" : "none";
+    }
+    const r0 = rects[0];
+    if (uzky()) {                                             // mobil: karta přes celou šířku, na opačné polovině obrazovky než zvýrazněné místo
+      const low = r0 && r0.y + r0.h / 2 > H / 2;
+      card.style.left = ""; card.style.top = low ? "12px" : "auto"; card.style.bottom = low ? "auto" : "12px"; anim.card = null;
+      return;
+    }
+    const cw = card.offsetWidth, ch = card.offsetHeight, r = r0 && { left: r0.x + 4, top: r0.y + 4, right: r0.x + r0.w - 4, bottom: r0.y + r0.h - 4 };
+    let x = W / 2 - cw / 2, y = H / 2 - ch / 2;
+    if (r) {
+      if (r.left > cw + 20) { x = r.left - cw - 14; y = r.top; }                 // vlevo od místa
+      else if (W - r.right > cw + 28) { x = r.right + 18; y = r.top; }           // vpravo
+      else if (H - r.bottom > ch + 28) { x = r.left; y = r.bottom + 18; }        // pod
+      else if (r.top > ch + 28) { x = r.left; y = r.top - ch - 18; }             // nad
+      else { x = r.left + 24; y = r.bottom - ch - 24; }                          // uvnitř
+    }
+    x = Math.min(W - cw - 12, Math.max(12, x)); y = Math.min(H - ch - 12, Math.max(12, y));
+    if (!anim.card) anim.card = { x, y };
+    anim.card.x = ease(anim.card.x, x); anim.card.y = ease(anim.card.y, y);
+    card.style.bottom = "auto"; card.style.left = anim.card.x + "px"; card.style.top = anim.card.y + "px";
+  }
+  function follow() { if (!tour) return; place(); requestAnimationFrame(follow); }
+  /* během návodu jde sahat jen na zvýrazněné místo (kromě kroků, kde se jen ukazuje) a na kartu návodu */
+  const allows = t => !tour || !(t instanceof Element) || !!t.closest("#tourCard") || (!TOUR[tour.i].inert && TOUR[tour.i].targets().some(q => q && q.contains(t)));
+  for (const type of ["pointerdown", "mousedown", "touchstart", "click", "dblclick", "wheel", "contextmenu"]) {
+    window.addEventListener(type, e => { if (!allows(e.target)) { if (e.cancelable) e.preventDefault(); e.stopPropagation(); } }, { capture: true, passive: false });
+  }
+  window.addEventListener("keydown", e => { if (tour && e.key === "Escape") endTour(); });
+  el("tourPrev").addEventListener("click", () => { if (tour && tour.i > 0) go(tour.i - 1); });
+  el("tourNext").addEventListener("click", () => { if (tour) go(tour.i + 1); });
+  el("tourEnd").addEventListener("click", endTour);
+  el("help").addEventListener("click", startTour);
+  el("tourStart").addEventListener("click", startTour);
+  el("tourNo").addEventListener("click", () => guide.close());
   if (guide.showModal) {
-    document.getElementById("help").addEventListener("click", () => guide.showModal());
     guide.addEventListener("click", e => { if (e.target === guide) guide.close(); });
-    guide.addEventListener("close", () => { try { localStorage.setItem("hlava3d-navod", "1"); } catch (e) {} });
-    let seen = false; try { seen = localStorage.getItem("hlava3d-navod") === "1"; } catch (e) {}
+    guide.addEventListener("close", markSeen);               // uvítání se nabídne jen jednou, ať člověk vybere cokoli
+    let seen = false; try { seen = localStorage.getItem(TOUR_KEY) === "1"; } catch (e) {}
     if (!seen) guide.showModal();
-  } else document.getElementById("help").hidden = true;
+  }
+  window.__tour = { start: startTour, end: endTour, go: i => go(i), state: () => tour && tour.i, steps: TOUR.length, holes: () => anim.holes.map(h => [Math.round(h.x), Math.round(h.y), Math.round(h.w), Math.round(h.h)]) };
 }
 </script>
 </body>
