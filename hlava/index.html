@@ -444,7 +444,7 @@ function buildModel(P) {
   orient(V, F, [0, -0.2, 0.2]);
   for (let s = 0; s < det.nsub; s++) { const r = loopSubdivide(V, F.map(f => f.slice(0, 3)), P.smooth); V = r.V; F = r.T.map(t => [t[0], t[1], t[2], t[2]]); }
   const frontFi = [], front = [], frontFlat = [], col = [];
-  const sk = hex(SKIN), bl = hex(BLUSH), rosy = "#" + sk.map((v, k) => Math.round((v * 0.86 + bl[k] * 0.14) * 255).toString(16).padStart(2, "0")).join("");
+  const sk = hex(SKIN), bl = hex(BLUSH), bq = clamp(P.blush, 0, 1), rosy = bq > 0 ? "#" + sk.map((v, k) => Math.round((v * (1 - bq) + bl[k] * bq) * 255).toString(16).padStart(2, "0")).join("") : SKIN;   // ruměnec: podíl růžové na ploškách tváří
   F.forEach((f, i) => {
     const q = [V[f[0]], V[f[1]], V[f[2]]], nz = cross(sub(q[1], q[0]), sub(q[2], q[0]))[2];
     const nq = cross(sub(q[1], q[0]), sub(q[2], q[0]));
@@ -464,7 +464,7 @@ function buildModel(P) {
   const hr = buildHair(P);
   const M = { P, V, F, col, front, frontFlat, frontFi, nose, ears, hair: hr.shell, locks: hr.locks, eyeFr: {} };
   for (const s of [-1, 1]) {
-    const ex = s * EYE_X, ey = EYE_Y, h = 0.05, z0 = hit(M, [ex, ey]).z;
+    const ex = s * P.eyeX, ey = EYE_Y, h = 0.05, z0 = hit(M, [ex, ey]).z;
     const zx = (hit(M, [ex + h, ey]).z - hit(M, [ex - h, ey]).z) / (2 * h), zy = (hit(M, [ex, ey + h]).z - hit(M, [ex, ey - h]).z) / (2 * h);
     const t1 = vnorm([1, 0, zx]), t2 = vnorm([0, 1, zy]), nn = vnorm(cross(t1, t2)), hosts = new Set();
     for (const gy of linspace(-0.13, 0.17, 7)) for (const gx of linspace(-0.26, 0.26, 9)) { const k = hit(M, [ex + gx, ey + gy]).fi; if (k >= 0) hosts.add(k); }
@@ -1132,7 +1132,7 @@ function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
 }
 
 /* ═════════ Ovládání ═════════ */
-const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.075, -0.12, 0, 0.03, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], lips: [1, 1], lips3d: 0, lipShape: LIPS3D[2].slice(), brow: [0.335, 1], detail: 3, bok: 2, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
+const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.075, -0.12, 0, 0.03, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], lips: [1, 1], lips3d: 0, lipShape: LIPS3D[2].slice(), eyeX: EYE_X, blush: 0.14, brow: [0.335, 1], detail: 3, bok: 2, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
   yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO, ...TYPY_TELA.vojta } };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
@@ -1167,7 +1167,9 @@ const GROUPS = [
     { sub: "Kostra" },
     { k: "cheek.0", l: "Šířka lícních kostí", min: -0.12, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.1", l: "Vystoupení dopředu", min: -0.12, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.2", l: "Výš / níž", min: -0.1, max: 0.12, step: 0.005, d: 3 },
     { sub: "Flesh" },
-    { k: "cheek.3", l: "Tvář pod lícní kostí (propadlá … plná)", min: -0.16, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.4", l: "Dolní tvář u koutků (propadlá … plná)", min: -0.12, max: 0.14, step: 0.005, d: 3 } ] },
+    { k: "cheek.3", l: "Tvář pod lícní kostí (propadlá … plná)", min: -0.16, max: 0.16, step: 0.005, d: 3 }, { k: "cheek.4", l: "Dolní tvář u koutků (propadlá … plná)", min: -0.12, max: 0.14, step: 0.005, d: 3 },
+    { sub: "Barva" },
+    { k: "blush", l: "Ruměnec tváří (0 = žádný)", min: 0, max: 0.4, step: 0.01, d: 2 } ] },
   { t: "Čelist", tab: "hlava", items: [
     { seg: "jaw", opts: [["1 ostrý roh", 1], ["2 zkosený", 2], ["3 oblý", 3], ["4 hranatá", 4], ["5 sval", 5]] },
     { sub: "Kostra" },
@@ -1202,6 +1204,7 @@ const GROUPS = [
   { t: "Oči a obočí", tab: "hlava", items: [
     { seg: "eyes", opts: [["1 nálepka", 1], ["2 komiksová", 2], ["3 koule", 3], ["4 broušená víčka", 4], ["5 okno", 5]] },
     { k: "eyeK", l: "Velikost očí", min: 0.7, max: 1.4, step: 0.01, d: 2 },
+    { k: "eyeX", l: "Rozestup očí (k sobě … od sebe)", min: 0.36, max: 0.52, step: 0.005, d: 3 },
     { sub: "Očnice" },
     { k: "orbit.0", l: "Nadočnicový oblouk (ustoupí … vystoupí)", min: -0.12, max: 0.08, step: 0.005, d: 3 },
     { k: "orbit.1", l: "Hloubka očí (zapadlé … vystouplé)", min: -0.10, max: 0.25, step: 0.005, d: 3 },
@@ -1224,6 +1227,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["24. 12. 2026", "Oči a obočí: nový slider Rozestup očí (k sobě … od sebe). Lícní kosti: slider Ruměnec tváří, na 0 mají tváře barvu zbytku obličeje."],
   ["18. 12. 2026", "Na počítači jsou sekce ve výchozím stavu sbalené, stejně jako na mobilu. Otevřít jich jde víc najednou."],
   ["15. 12. 2026", "Rty jako 3D těleso: v sekci Rty přepínač nálepka / 3D, pět předvoleb z katalogu a slidery pro výšku a vystoupení horního a dolního rtu, zářez, počet plošek a barvu."],
   ["15. 12. 2026", "Přiblížení náhledu: dvojité ťuknutí přiblíží a další vrátí, dvěma prsty jde přibližovat a posouvat (na počítači dvojklik a kolečko myši)."],
@@ -1394,7 +1398,7 @@ function importText(text) {
   let hit = 0;
   if (o.hair === 0) { N.hairMode = 0; hit++; } else if (arr("hair", o.hair, 8)) { N.hairMode = 1; N.hair[0] = Math.round(N.hair[0]); N.hair[1] = Math.round(N.hair[1]); N.hair[3] = Math.round(N.hair[3]); hit++; }
   for (const [key, src, n] of [["hairShape", o.hair_shape, 3], ["brow", o.brow, 2], ["browShape", o.brow_shape, 5], ["orbit", o.orbit, 2], ["lips", o.lips, 2], ["lipShape", o.lip_shape, 7], ["cheek", o.cheek, 5], ["jaw", o.jaw, 7], ["nose", o.nose, 7], ["light", o.light, 2]]) if (arr(key, src, n)) hit++;
-  for (const [key, src] of [["eyeK", o.eye_k], ["browH", o.brow_h], ["chad", o.chad], ["under", o.under], ["smooth", o.smooth], ["edge", o.edge], ["shadow", o.shadow]]) { const v = num(key, src); if (v !== null) { N[key] = v; hit++; } }
+  for (const [key, src] of [["eyeK", o.eye_k], ["eyeX", o.eye_x], ["blush", o.blush], ["browH", o.brow_h], ["chad", o.chad], ["under", o.under], ["smooth", o.smooth], ["edge", o.edge], ["shadow", o.shadow]]) { const v = num(key, src); if (v !== null) { N[key] = v; hit++; } }
   if ([1, 2, 3, 4, 5].includes(o.eyes)) N.eyes = o.eyes;
   if ([1, 2].includes(o.brows)) N.brows = o.brows;
   if ([0, 1].includes(o.lips3d)) N.lips3d = o.lips3d;
@@ -1424,7 +1428,7 @@ function updateSend() {
 }
 function exportObj() {
   const r = (v, n = 3) => +(+v).toFixed(n);
-  const o = { hair: P.hairMode ? [Math.round(P.hair[0]), Math.round(P.hair[1]), r(P.hair[2]), Math.round(P.hair[3]), r(P.hair[4]), r(P.hair[5]), r(P.hair[6]), r(P.hair[7])] : 0, hair_shape: P.hairShape.map(v => r(v)), eyes: P.eyes, eye_k: r(P.eyeK),
+  const o = { hair: P.hairMode ? [Math.round(P.hair[0]), Math.round(P.hair[1]), r(P.hair[2]), Math.round(P.hair[3]), r(P.hair[4]), r(P.hair[5]), r(P.hair[6]), r(P.hair[7])] : 0, hair_shape: P.hairShape.map(v => r(v)), eyes: P.eyes, eye_k: r(P.eyeK), eye_x: r(P.eyeX), blush: r(P.blush),
     brows: P.brows, brow: P.brow.map(v => r(v)), brow_h: r(P.browH), brow_shape: P.browShape.map(v => r(v)), orbit: P.orbit.map(v => r(v)), lips: P.lips.map(v => r(v)), lips3d: P.lips3d, lip_shape: P.lipShape.map(v => r(v)), detail: P.detail, bok: P.bok, smooth: r(P.smooth), chad: r(P.chad), cheek: P.cheek.map(v => r(v)), under: r(P.under), edge: r(P.edge), light: P.light.map(v => r(v)), shadow: r(P.shadow), jaw: P.jaw.map(v => r(v)), nose: P.nose.map(v => r(v)) };
   o.telo = {}; for (const k in TELO) o.telo[k] = r(P.telo[k]);
   o.vyraz = [r(P.blink), r(P.mouth), r(P.smile), r(P.browUp), r(P.look)];      // výraz: mrknutí, pusa, úsměv, obočí, pohled
