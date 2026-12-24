@@ -35,15 +35,22 @@ body { background: var(--bg); color: var(--ink); font: 14px/1.4 var(--font); dis
 header { display: flex; align-items: baseline; gap: 12px; padding: 10px 16px 8px; border-bottom: 1px solid var(--line); flex: none; }
 header h1 { font-size: 16px; font-weight: 600; margin: 0; }
 header p { margin: 0; color: var(--muted); font-size: 12.5px; }
-#help, #mine { align-self: center; text-decoration: none; padding: 4px 10px; min-height: 0; font-size: 13px; }
-#help { margin-left: auto; }
+/* tlačítka v záhlaví: návod, odeslání návrhu a novinky (nepatří k ladění tvaru, proto nejsou mezi sekcemi) */
+#hbtns { display: flex; gap: 8px; margin-left: auto; align-self: center; }
+#hbtns .btn, #mine { align-self: center; text-decoration: none; padding: 4px 10px; min-height: 0; font-size: 13px; }
 /* přepínač Hlava | Tělo: na počítači v záhlaví, na mobilu vlastní řádek přes celou šířku (palcem) */
 #tabs { display: flex; gap: 6px; align-self: center; }
 #tabs button { font: 600 13px var(--font); color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 16px; cursor: pointer; }
 #tabs button:hover { border-color: var(--muted); }
 #tabs button[aria-pressed=true] { border-color: var(--accent); color: var(--accent); }
 body:not(.telo) #panel [data-tab=telo], body.telo #panel [data-tab=hlava] { display: none; }
-dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 20px 20px 16px; width: min(430px, calc(100vw - 32px)); font: 15px/1.45 var(--font); }
+dialog { background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 20px 20px 16px; width: min(430px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; font: 15px/1.45 var(--font); }
+dialog.sheet { padding: 0; width: min(520px, calc(100vw - 32px)); }      /* okna Tvůj návrh a Co je nového: klik vedle obsahu zavírá */
+dialog.sheet .in { padding: 20px 20px 16px; }
+dialog.sheet .actions .btn { width: auto; flex: 1 1 auto; min-height: 44px; }
+dialog.sheet pre#exp { max-height: 30vh; overflow: auto; }
+dialog.sheet .close { margin-top: 14px; }
+dialog.sheet h2:focus { outline: none; }                               /* po otevření má fokus nadpis: okno začne nahoře a na mobilu nevyskočí klávesnice */
 dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
 dialog h2 { margin: 0 0 8px; font-size: 19px; text-wrap: balance; }
 dialog p { margin: 0 0 12px; }
@@ -89,8 +96,12 @@ input[type=range] { touch-action: pan-y; }
 #imp { width: 100%; min-height: 76px; margin: 6px 0 0; background: #0b0d10; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 12px/1.5 var(--mono); resize: vertical; }
 details.inner { border: 0; padding: 8px 0 0; }
 details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0; }
+@media (max-width: 1100px) { header p { display: none; } }
 @media (max-width: 760px) {
   body { font-size: 15px; }
+  #hbtns { order: 5; flex: 1 0 100%; margin-left: 0; }
+  #hbtns .btn { flex: 1; min-height: 36px; padding: 4px 6px; }
+  #mine { margin-left: auto; }
   header { padding: 8px 16px 8px; flex-wrap: wrap; row-gap: 8px; }
   header h1 { font-size: 15px; }
   header p { display: none; }
@@ -121,7 +132,11 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
     <button type="button" data-tab="telo" aria-pressed="false">Tělo</button>
   </div>
   <p>Rozpracovaný 3D model do animovaných videí. Otáčí se tažením, slidery mění tvar.</p>
-  <button type="button" class="btn" id="help">Jak na to</button>
+  <div id="hbtns">
+    <button type="button" class="btn" id="help">Jak na to</button>
+    <button type="button" class="btn primary" id="openSend">Tvůj návrh</button>
+    <button type="button" class="btn" id="openNews">Co je nového</button>
+  </div>
   <a class="btn" id="mine" href="https://claude.ai/artifact/8MMwKcky2TLsmiYC17kxbc" target="_blank" rel="noopener" hidden>Návrhy</a>
 </header>
 <main>
@@ -136,7 +151,7 @@ details.inner > summary { font-size: 12.5px; color: var(--muted); padding: 2px 0
   <ol>
     <li><b>Otáčej.</b> Hlavu otočíš tažením prstem nebo myší. Dvojité ťuknutí ji přiblíží a další zase vrátí, dvěma prsty jde přibližovat a posouvat.</li>
     <li><b>Laď.</b> Pod hlavou (na počítači vpravo) jsou sekce jako Čelist, Nos nebo Vlasy. Jednu si otevři a hýbej slidery.</li>
-    <li><b>Pošli.</b> Až se ti hlava bude líbit, otevři dole sekci Tvůj návrh, napiš přezdívku a dej Odeslat návrh.</li>
+    <li><b>Pošli.</b> Až se ti hlava bude líbit, otevři nahoře Tvůj návrh, napiš přezdívku a dej Odeslat návrh.</li>
   </ol>
   <p>Přepínačem Hlava | Tělo nahoře se dostaneš k celé postavě a k typu těla.</p>
   <p class="hint">Přezdívku chci jen proto, abych zhruba věděl, kdo co poslal. Kromě ní, nastavení sliderů a poznámky, když nějakou připíšeš, se neposílá nic. Poslat jde nejvýš tři návrhy, tak vyber ty nejlepší.</p>
@@ -1132,7 +1147,7 @@ function paint(cv, M, st, yaw, pitch, edge, K = POHLED) {
 }
 
 /* ═════════ Ovládání ═════════ */
-const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.075, -0.12, 0, 0.03, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], lips: [1, 1], lips3d: 0, lipShape: LIPS3D[2].slice(), eyeX: EYE_X, blush: 0.14, brow: [0.335, 1], detail: 3, bok: 2, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
+const DEF = { chad: 2.7, jaw: JAWS[2].slice(), nose: NOSES[2].slice(), cheek: [-0.075, -0.12, 0, 0.03, 0], under: 0, hairMode: 1, hair: [17, 3, 0.08, 6, 1, 1, 1, 0.5], hairShape: [0, 1, 0], eyes: 1, eyeK: 1, brows: 2, browH: 0.07, browShape: [0.30, 1, 1, 0, 1], orbit: [0, 0], lips: [1, 1], lips3d: 0, lipShape: LIPS3D[2].slice(), eyeX: EYE_X, blush: 0, brow: [0.335, 1], detail: 3, bok: 2, smooth: 0.65, edge: 0.10, light: [-37, 30], shadow: 0.6,
   yaw: 0, pitch: 0, blink: 0, mouth: 0, smile: 0.25, browUp: 0, look: 0, telo: { ...TELO, ...TYPY_TELA.vojta } };
 let P = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem("hlava3d-v1") || "null"); if (s) P = Object.assign(P, s); } catch (e) {}
@@ -1227,6 +1242,7 @@ const GROUPS = [
     { k: "browUp", l: "Zdvih obočí", min: -0.5, max: 1, step: 0.01, d: 2, view: true }, { k: "look", l: "Pohled do stran", min: -1, max: 1, step: 0.01, d: 2, view: true } ] },
 ];
 const NEWS = [
+  ["24. 12. 2026", "Tvůj návrh a Co je nového jsou nově tlačítka nahoře vedle Jak na to. Ruměnec tváří je ve výchozím stavu vypnutý, zapneš ho sliderem v sekci Lícní kosti."],
   ["24. 12. 2026", "Oči a obočí: nový slider Rozestup očí (k sobě … od sebe). Lícní kosti: slider Ruměnec tváří, na 0 mají tváře barvu zbytku obličeje."],
   ["18. 12. 2026", "Na počítači jsou sekce ve výchozím stavu sbalené, stejně jako na mobilu. Otevřít jich jde víc najednou."],
   ["15. 12. 2026", "Rty jako 3D těleso: v sekci Rty přepínač nálepka / 3D, pět předvoleb z katalogu a slidery pro výšku a vystoupení horního a dolního rtu, zářez, počet plošek a barvu."],
@@ -1299,18 +1315,22 @@ function buildUI() {
     if (g.hint) { const h = document.createElement("p"); h.className = "hint"; h.textContent = g.hint; d.appendChild(h); }
     panel.appendChild(d);
   }
-  const nw = document.createElement("details");
-  nw.innerHTML = "<summary>Co je nového</summary><ul class='news'>" + NEWS.map(([d, t]) => "<li><time>" + d + "</time>" + t + "</li>").join("") + "</ul>";
-  const ex = document.createElement("details");
-  ex.innerHTML = '<summary>Tvůj návrh</summary><p class="hint" id="sendhint"></p><pre id="exp" tabindex="0" aria-label="Hodnoty parametrů"></pre>' +
+  /* Tvůj návrh a Co je nového nejsou sekce tvaru: otevírají se tlačítky v záhlaví jako okna (stejně jako návod). */
+  const dn = document.createElement("dialog"); dn.id = "dlgNews"; dn.className = "sheet"; dn.setAttribute("aria-labelledby", "dlgNews-h");
+  dn.innerHTML = '<div class="in"><h2 id="dlgNews-h" tabindex="-1" autofocus>Co je nového</h2><ul class="news">' + NEWS.map(([d, t]) => "<li><time>" + d + "</time>" + t + "</li>").join("") + '</ul><form method="dialog"><button class="btn close">Zavřít</button></form></div>';
+  const ds = document.createElement("dialog"); ds.id = "dlgSend"; ds.className = "sheet"; ds.setAttribute("aria-labelledby", "dlgSend-h");
+  ds.innerHTML = '<div class="in"><h2 id="dlgSend-h" tabindex="-1" autofocus>Tvůj návrh</h2><p class="hint" id="sendhint"></p><pre id="exp" tabindex="0" aria-label="Hodnoty parametrů"></pre>' +
     '<div id="sendform" hidden><div class="field"><label for="who">Přezdívka (jen abych zhruba věděl, kdo návrh poslal)</label><input id="who" type="text" maxlength="40" autocomplete="nickname" required></div>' +
     '<div class="field"><label for="note">Poznámka (nepovinná)</label><input id="note" type="text" maxlength="200" autocomplete="off"></div></div>' +
     '<div class="actions"><button type="button" class="btn primary" id="send" hidden>Odeslat návrh</button><button type="button" class="btn" id="copy">Zkopírovat návrh</button>' +
     '<button type="button" class="btn" id="reset">Výchozí hodnoty</button><span id="copied" role="status"></span></div>' +
     '<details class="inner"><summary>Načíst návrh, který ti někdo poslal</summary><label for="imp" class="hint">Vlož sem zkopírované hodnoty:</label><textarea id="imp" spellcheck="false" autocomplete="off"></textarea>' +
-    '<div class="actions"><button type="button" class="btn" id="load">Načíst do sliderů</button><span id="loaded" role="status" class="hint"></span></div></details>';
-  panel.appendChild(ex);
-  panel.appendChild(nw);                                   // novinky až úplně na konci
+    '<div class="actions"><button type="button" class="btn" id="load">Načíst do sliderů</button><span id="loaded" role="status" class="hint"></span></div></details><form method="dialog"><button class="btn close">Zavřít</button></form></div>';
+  document.body.append(ds, dn);
+  for (const [btn, d] of [["openSend", ds], ["openNews", dn]]) {
+    document.getElementById(btn).addEventListener("click", () => { if (d.showModal) d.showModal(); else d.setAttribute("open", ""); });
+    d.addEventListener("click", e => { if (e.target === d) d.close(); });      // klik na ztmavené okolí zavírá
+  }
   accordion();
   for (const b of document.querySelectorAll("#tabs button")) b.addEventListener("click", () => setTab(b.dataset.tab, true));
   let sending = false;
@@ -1342,7 +1362,7 @@ function buildUI() {
     try { const r = document.createRange(); r.selectNodeContents(t); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch (e) {}
     try { navigator.clipboard.writeText(t.textContent).then(() => done(true), () => done(false)); } catch (e) { done(false); }
   });
-  document.getElementById("reset").addEventListener("click", () => { const v = { yaw: P.yaw, pitch: P.pitch }; P = Object.assign(JSON.parse(JSON.stringify(DEF)), v); syncUI(); changed(true); });
+  document.getElementById("reset").addEventListener("click", () => { const v = { yaw: P.yaw, pitch: P.pitch }; P = Object.assign(JSON.parse(JSON.stringify(DEF)), v); syncUI(); changed(true); if (ds.open) ds.close(); });   // okno zavřít, ať je výsledek vidět
 }
 /* Na mobilu harmonika: sekce jsou sbalené a otevřená je vždy jen jedna, takže se seznam nadpisů vejde skoro na obrazovku. */
 function accordion() {
